@@ -42,6 +42,7 @@
   .top-title .name{ font-size:20px; font-weight:900; letter-spacing:-.02em; line-height:1.15; }
   .top-title .place{ font-size:12.5px; font-weight:700; color:var(--sub); margin-top:1px; }
   .top-actions{ flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+  .top-btn-row{ display:flex; gap:6px; }
   .byline{ font-size:11px; font-weight:600; color:var(--sub); opacity:.75; line-height:1.2; padding-right:4px; }
   .theme-btn{
     flex:0 0 auto; min-height:34px; padding:0 12px;
@@ -196,7 +197,10 @@
     </div>
     <div class="top-actions">
       <div class="byline">by 정원</div>
-      <button class="theme-btn" id="themeBtn" type="button" aria-label="야간 모드 켜기/끄기">🌙 야간</button>
+      <div class="top-btn-row">
+        <button class="theme-btn" id="shareBtn" type="button" aria-label="앱 공유하기">↗ 공유하기</button>
+        <button class="theme-btn" id="themeBtn" type="button" aria-label="야간 모드 켜기/끄기">🌙 야간</button>
+      </div>
     </div>
   </div>
 
@@ -693,6 +697,41 @@
     renderMap();
     renderAll();
     window.scrollTo({ top:0, behavior:"smooth" });
+  });
+
+  /* ---------- 공유하기 ---------- */
+  var SHARE_TITLE = "내차 어디? - 경주 센트럴 푸르지오 주차 기록";
+  var SHARE_URL = "https://vivida2026.github.io/naecha-eodi/";
+  function copyShareLink(){
+    function done(){ toast("링크가 복사됐어요"); }
+    function fallbackCopy(){
+      var ta = document.createElement("textarea");
+      ta.value = SHARE_URL;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch(e){ toast("복사가 안 됐어요. 주소: " + SHARE_URL); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SHARE_URL).then(done, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+  $("shareBtn").addEventListener("click", function(){
+    if (navigator.share){
+      navigator.share({ title: SHARE_TITLE, text: SHARE_TITLE, url: SHARE_URL })
+        .catch(function(err){
+          if (err && err.name === "AbortError") return; /* 사용자가 공유 창을 닫음 */
+          copyShareLink();
+        });
+    } else {
+      copyShareLink();
+    }
   });
 
   /* ---------- 야간 모드 ---------- */
