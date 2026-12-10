@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>내차 어디?</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#e9eff4; --card:#ffffff; --ink:#101c2a; --sub:#5d7186; --line:#e1e9f0;
+    --field:#f1f5f8; --b1:#155eef; --b2:#e06f12; --out:#178a5c;
+    --map-bg:#e7edf3; --map-road:#ffffff; --map-bldg:#c9d6e4; --map-bldg-ink:#33506e;
+    --map-bay:#bcd3ee; --map-uz:#f3d9ae; --map-uz-ink:#7a5210;
+    --shadow:0 10px 30px rgba(30,60,100,.09);
+  }
+  [data-theme="dark"]{
+    --bg:#0d131b; --card:#18212d; --ink:#eef3f8; --sub:#9db0c3; --line:#2a3746;
+    --field:#101923; --b1:#3b82f6; --b2:#f08a2e; --out:#25b57f;
+    --map-bg:#141e29; --map-road:#22303f; --map-bldg:#2c4157; --map-bldg-ink:#c4d7ea;
+    --map-bay:#2c4a72; --map-uz:#57431f; --map-uz-ink:#f0d9a8;
+    --shadow:0 2px 14px rgba(0,0,0,.35);
+  }
+  html{ color-scheme: light dark; }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;
+    word-break:keep-all; overflow-wrap:break-word;
+    padding-bottom:calc(80px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  button{ font:inherit; cursor:pointer; }
+  .wrap{ max-width:480px; margin:0 auto; padding:12px 12px 4px; }
+  .topbar{ display:flex; align-items:center; gap:10px; padding:2px 2px 10px; }
+  .p-mark{
+    flex:0 0 auto; width:42px; height:42px; border-radius:13px; background:var(--b1); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:21px; font-weight:900;
+    box-shadow:0 8px 18px rgba(21,94,239,.35);
+  }
+  .top-title{ flex:1; min-width:0; }
+  .top-title .name{ font-size:20px; font-weight:900; letter-spacing:-.02em; line-height:1.15; }
+  .top-title .place{ font-size:12.5px; font-weight:700; color:var(--sub); margin-top:1px; }
+  .top-actions{ flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+  .byline{ font-size:11px; font-weight:600; color:var(--sub); opacity:.75; line-height:1.2; padding-right:4px; }
+  .theme-btn{
+    flex:0 0 auto; min-height:34px; padding:0 12px;
+    border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--ink);
+    font-size:13px; font-weight:700; box-shadow:var(--shadow);
+  }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:24px; box-shadow:var(--shadow); padding:14px; margin-bottom:10px; }
+  .card h2{ margin:0; font-size:16.5px; font-weight:900; letter-spacing:-.01em; }
+
+  /* 마지막 주차 요약 */
+  .summary .label{ font-size:12px; font-weight:800; color:var(--sub); letter-spacing:.04em; margin-bottom:8px; }
+  .summary-main{ display:flex; align-items:center; gap:11px; }
+  .floor-badge{
+    flex:0 0 auto; min-width:60px; text-align:center; padding:9px 6px; border-radius:14px;
+    color:#fff; font-size:21px; font-weight:900; line-height:1.1;
+  }
+  .floor-badge small{ display:block; font-size:11px; font-weight:700; opacity:.92; margin-top:2px; }
+  .floor-B1{ background:var(--b1); } .floor-B2{ background:var(--b2); } .floor-OUT{ background:var(--out); }
+  .summary-where{ font-size:18px; font-weight:900; line-height:1.25; letter-spacing:-.01em; }
+  .summary-when{ margin-top:3px; font-size:13px; color:var(--sub); line-height:1.45; }
+  .summary-when b{ color:var(--ink); }
+  .summary-extra{ margin-top:10px; display:grid; gap:4px; font-size:14px; line-height:1.5; }
+  .summary-extra .row b{ color:var(--sub); font-weight:700; margin-right:6px; }
+  .summary-photo{ margin-top:10px; width:100%; max-height:150px; object-fit:cover; border-radius:14px; border:1px solid var(--line); display:block; }
+  .summary-map{ margin-top:8px; }
+  .map-toggle summary{
+    cursor:pointer; list-style:none; min-height:38px; display:flex; align-items:center;
+    font-size:13.5px; font-weight:800; color:var(--b1);
+  }
+  .map-toggle summary::-webkit-details-marker{ display:none; }
+  .nav-btn{
+    display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px;
+    min-height:46px; border-radius:14px; background:var(--b1); color:#fff;
+    font-size:15px; font-weight:900; text-decoration:none; box-shadow:0 8px 18px rgba(21,94,239,.28);
+  }
+  .empty{ display:flex; align-items:center; gap:10px; }
+  .empty .big{ font-size:15.5px; font-weight:800; }
+  .empty p{ margin:2px 0 0; color:var(--sub); font-size:13px; line-height:1.45; }
+
+  /* 층수 — 원본의 세그먼트 컨트롤 느낌 */
+  .floors{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin:10px 0 8px;
+    background:var(--field); border:1px solid var(--line); border-radius:16px; padding:4px;
+  }
+  .floor-btn{
+    min-height:48px; border-radius:12px; border:none; background:transparent;
+    color:var(--sub); font-size:18px; font-weight:900; line-height:1.1; padding:6px 4px;
+  }
+  .floor-btn small{ display:block; font-size:11.5px; font-weight:700; margin-top:1px; }
+  .floor-btn[data-floor="B1"].on{ background:var(--b1); color:#fff; box-shadow:0 6px 14px rgba(21,94,239,.3); }
+  .floor-btn[data-floor="B2"].on{ background:var(--b2); color:#fff; }
+  .floor-btn[data-floor="OUT"].on{ background:var(--out); color:#fff; }
+
+  .fav-row{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:8px; }
+  .fav-btn{
+    min-height:36px; padding:0 4px; border-radius:999px; border:1.5px solid var(--line);
+    background:var(--card); color:var(--ink); font-size:13px; font-weight:800; white-space:nowrap;
+  }
+  .fav-btn:active{ transform:scale(.97); }
+
+  .map-box{ border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--map-bg); }
+  .map-box svg{ display:block; width:100%; height:auto; touch-action:manipulation; }
+  .map-note{ margin:7px 2px 0; font-size:13px; color:var(--sub); line-height:1.45; }
+  .map-note b{ color:var(--ink); }
+
+  /* 선택 입력 — 접어둬서 화면을 짧게 */
+  .more{ margin-top:10px; border-top:1px solid var(--line); }
+  .more > summary{
+    cursor:pointer; list-style:none; min-height:42px; display:flex; align-items:center; justify-content:space-between;
+    font-size:14px; font-weight:800; color:var(--sub);
+  }
+  .more > summary::-webkit-details-marker{ display:none; }
+  .more > summary .chev{ transition:transform .2s; }
+  .more[open] > summary .chev{ transform:rotate(180deg); }
+  .fields{ display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-bottom:2px; }
+  .field.wide{ grid-column:1 / -1; }
+  .field label{ display:block; font-size:12.5px; font-weight:750; color:var(--sub); margin:0 2px 5px; }
+  .field input[type="text"]{
+    width:100%; min-height:44px; padding:0 12px; border:1.5px solid var(--line); border-radius:13px;
+    background:var(--field); color:var(--ink); font:inherit; font-size:15px; outline:none;
+  }
+  .field input[type="text"]:focus{ border-color:var(--b1); background:var(--card); }
+  .field input::placeholder{ color:var(--sub); opacity:.75; }
+  .action-btn{
+    width:100%; min-height:44px; padding:8px 10px; border:1.5px dashed var(--line); border-radius:13px;
+    background:var(--field); color:var(--ink); font-size:14px; font-weight:800; line-height:1.4;
+  }
+  .action-btn.done{ border-style:solid; border-color:var(--out); color:var(--out); }
+  .photo-preview{ margin-top:8px; width:100%; max-height:160px; object-fit:cover; border-radius:13px; border:1px solid var(--line); display:none; }
+  .photo-preview.show{ display:block; }
+
+  /* 지난 기록 */
+  .history-item{ border-top:1px solid var(--line); }
+  .history-item:first-of-type{ border-top:none; }
+  .history-item summary{
+    display:flex; align-items:center; gap:9px; min-height:46px; padding:7px 2px;
+    cursor:pointer; list-style:none; font-size:14.5px;
+  }
+  .history-item summary::-webkit-details-marker{ display:none; }
+  .mini-badge{ flex:0 0 auto; min-width:44px; text-align:center; padding:5px 6px; border-radius:9px; color:#fff; font-size:13.5px; font-weight:900; }
+  .history-title{ flex:1; font-weight:750; line-height:1.4; }
+  .history-time{ flex:0 0 auto; font-size:13px; color:var(--sub); text-align:right; line-height:1.4; }
+  .history-body{ padding:2px 2px 12px; font-size:14px; line-height:1.55; display:grid; gap:5px; }
+  .history-body .row b{ color:var(--sub); font-weight:700; margin-right:6px; }
+  .history-body img{ width:100%; max-height:160px; object-fit:cover; border-radius:13px; border:1px solid var(--line); }
+  .history-actions{ display:flex; gap:8px; margin-top:5px; }
+  .history-actions a, .history-actions button{
+    flex:1; display:inline-flex; align-items:center; justify-content:center; min-height:42px;
+    border-radius:12px; font-size:14px; font-weight:800; text-decoration:none;
+  }
+  .history-actions a{ background:var(--b1); color:#fff; }
+  .del-btn{ border:1.5px solid var(--line); background:var(--card); color:#d33f3f; }
+  .del-btn.confirm{ background:#d33f3f; border-color:#d33f3f; color:#fff; }
+  .history-empty{ color:var(--sub); font-size:14.5px; line-height:1.6; margin:2px; }
+
+  .guide{ font-size:14px; line-height:1.6; padding-top:6px; padding-bottom:6px; }
+  .guide summary{ cursor:pointer; font-size:14.5px; font-weight:800; min-height:40px; display:flex; align-items:center; list-style:none; }
+  .guide summary::-webkit-details-marker{ display:none; }
+  .guide ul{ margin:6px 0 2px; padding-left:18px; color:var(--sub); display:grid; gap:8px; }
+  .guide b{ color:var(--ink); }
+
+  /* 하단 저장 바 */
+  .save-bar{
+    position:fixed; left:0; right:0; bottom:0; z-index:20;
+    padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(10px);
+  }
+  .save-bar .inner{ max-width:480px; margin:0 auto; }
+  #saveBtn{
+    width:100%; min-height:54px; border:none; border-radius:16px; background:var(--b1); color:#fff;
+    font-size:17px; font-weight:900; letter-spacing:-.01em; box-shadow:0 8px 20px rgba(21,94,239,.35);
+  }
+  #saveBtn:active{ transform:scale(.99); }
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(84px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,16px); z-index:30; max-width:min(92vw,480px);
+    background:var(--ink); color:var(--bg); font-size:15px; font-weight:750; line-height:1.5;
+    padding:13px 18px; border-radius:14px; opacity:0; pointer-events:none; transition:.25s; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+  @media (prefers-reduced-motion: reduce){ .toast{ transition:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="p-mark" aria-hidden="true">P</div>
+    <div class="top-title">
+      <div class="name">내차 어디?</div>
+      <div class="place">경주 센트럴 푸르지오</div>
+    </div>
+    <div class="top-actions">
+      <div class="byline">by 정원</div>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="야간 모드 켜기/끄기">🌙 야간</button>
+    </div>
+  </div>
+
+  <!-- 마지막 주차 요약 -->
+  <section class="card summary" id="summaryCard" aria-live="polite"></section>
+
+  <!-- 3초 기록 -->
+  <section class="card">
+    <h2>3초 주차 기록</h2>
+
+    <div class="floors" role="group" aria-label="층수 선택">
+      <button type="button" class="floor-btn on" data-floor="B1">B1<small>지하 1층</small></button>
+      <button type="button" class="floor-btn" data-floor="B2">B2<small>지하 2층</small></button>
+      <button type="button" class="floor-btn" data-floor="OUT">야외<small>상가 앞</small></button>
+    </div>
+
+    <div class="fav-row" aria-label="자주 대는 곳 바로가기">
+      <button type="button" class="fav-btn" data-fav="uz">⭐ UZ센터</button>
+      <button type="button" class="fav-btn" data-fav="101">⭐ 101동</button>
+      <button type="button" class="fav-btn" data-fav="102">⭐ 102동</button>
+      <button type="button" class="fav-btn" data-fav="107">⭐ 107동</button>
+    </div>
+
+    <div class="map-box" id="mapBox"></div>
+    <p class="map-note" id="mapNote"><b>주차 칸이나 동 근처를 눌러</b> 위치를 찍어주세요.</p>
+
+    <details class="more" id="moreFields">
+      <summary><span>기둥 · 사진 · 메모 더 남기기 <span style="font-weight:600">(선택)</span></span><span class="chev">▾</span></summary>
+      <div class="fields">
+        <div class="field">
+          <label for="pillarInput">기둥 번호 · 구역</label>
+          <input type="text" id="pillarInput" placeholder="예: A구역 12번" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="dongInput">가까운 동 · 엘리베이터</label>
+          <input type="text" id="dongInput" placeholder="예: 101동 엘리베이터" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label>현재 위치 좌표</label>
+          <button type="button" class="action-btn" id="coordsBtn">📍 좌표 찍기</button>
+        </div>
+        <div class="field">
+          <label>기둥 사진</label>
+          <button type="button" class="action-btn" id="photoBtn">📷 사진 찍기</button>
+          <input type="file" id="photoInput" accept="image/*" capture="environment" hidden />
+        </div>
+        <div class="field wide">
+          <img class="photo-preview" id="photoPreview" alt="찍어둔 기둥 사진 미리보기" />
+        </div>
+        <div class="field wide">
+          <label for="memoInput">한 줄 메모</label>
+          <input type="text" id="memoInput" placeholder="예: 엘리베이터에서 왼쪽으로 세 칸" autocomplete="off" />
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- 지난 기록 -->
+  <section class="card">
+    <h2>지난 주차 기록 <span style="font-size:12.5px;font-weight:700;color:var(--sub)">최근 5건 · 이 폰에만 저장</span></h2>
+    <div id="historyList"></div>
+  </section>
+
+  <!-- 홈 화면 추가 안내 -->
+  <section class="card guide">
+    <details>
+      <summary>앱처럼 홈 화면에 추가하는 법</summary>
+      <ul>
+        <li><b>아이폰 (사파리)</b> — 화면 맨 아래 공유 버튼(네모 위 화살표)을 누른 뒤, <b>“홈 화면에 추가”</b>를 누르면 끝!</li>
+        <li><b>안드로이드 (크롬)</b> — 화면 오른쪽 위 점 세 개(⋮)를 누른 뒤, <b>“홈 화면에 추가”</b>를 누르면 끝!</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<div class="save-bar"><div class="inner">
+  <button id="saveBtn" type="button">여기에 주차했어요</button>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var LS_RECORDS = "naeca_eodi_records_v1";
+  var LS_THEME = "naeca_eodi_theme_v1";
+
+  /* ---------- 약도 데이터 (101~107동·UZ센터·출입구 배치, viewBox 400x310) ---------- */
+  var BUILDINGS = [
+    { id:"104동", x:34,  y:28,  w:88, h:48, pinX:78,  pinY:78 },
+    { id:"105동", x:150, y:28,  w:88, h:48, pinX:194, pinY:78 },
+    { id:"103동", x:34,  y:108, w:88, h:48, pinX:78,  pinY:158 },
+    { id:"106동", x:150, y:108, w:88, h:48, pinX:194, pinY:158 },
+    { id:"102동", x:34,  y:190, w:46, h:50, pinX:57,  pinY:186 },
+    { id:"101동", x:84,  y:210, w:50, h:38, pinX:84,  pinY:256 },
+    { id:"107동", x:154, y:196, w:84, h:52, pinX:196, pinY:256 },
+    { id:"UZ센터", x:266, y:112, w:104, h:40, pinX:318, pinY:168, isUz:true }
+  ];
+  var BAYS = [
+    { label:"UZ센터 바로 앞", dong:"UZ센터", x:268, y:162, w:100, h:16, dir:"h", stalls:8 },
+    { label:"UZ센터 아래 1열", dong:"UZ센터", x:270, y:190, w:22, h:64, dir:"v", stalls:6 },
+    { label:"UZ센터 아래 2열", dong:"UZ센터", x:307, y:190, w:22, h:64, dir:"v", stalls:6 },
+    { label:"UZ센터 아래 3열", dong:"UZ센터", x:344, y:190, w:22, h:64, dir:"v", stalls:6 },
+    { label:"101동 앞 주차열", dong:"101동", x:38, y:254, w:94, h:14, dir:"h", stalls:7 },
+    { label:"102동 위 주차열", dong:"102동", x:38, y:174, w:82, h:12, dir:"h", stalls:6 },
+    { label:"107동 앞 주차열", dong:"107동", x:156, y:254, w:82, h:14, dir:"h", stalls:6 },
+    { label:"107동 위 주차열", dong:"107동", x:156, y:174, w:82, h:12, dir:"h", stalls:6 },
+    { label:"103동 앞 주차열", dong:"103동", x:38, y:158, w:82, h:11, dir:"h", stalls:6 },
+    { label:"106동 앞 주차열", dong:"106동", x:156, y:158, w:82, h:11, dir:"h", stalls:6 },
+    { label:"104동 앞 주차열", dong:"104동", x:38, y:78, w:82, h:11, dir:"h", stalls:6 },
+    { label:"105동 앞 주차열", dong:"105동", x:156, y:78, w:82, h:11, dir:"h", stalls:6 }
+  ];
+  var FLOORS = {
+    B1:{ name:"B1", sub:"지하 1층" },
+    B2:{ name:"B2", sub:"지하 2층" },
+    OUT:{ name:"야외", sub:"상가 앞" }
+  };
+
+  /* ---------- 상태 ---------- */
+  var selectedFloor = "B1";
+  var draftPin = null;      /* {x,y,dong,label} */
+  var draftCoords = null;   /* {lat,lng} */
+  var draftPhoto = "";
+  var records = loadRecords();
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function loadRecords(){
+    try {
+      var raw = localStorage.getItem(LS_RECORDS);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch(e){ return []; }
+  }
+  function persist(){
+    try { localStorage.setItem(LS_RECORDS, JSON.stringify(records)); return true; }
+    catch(e){ return false; }
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+  }
+
+  /* ---------- 시간 표시 ---------- */
+  function elapsedText(ts){
+    var diff = Date.now() - ts;
+    if (diff < 60*1000) return "방금 전";
+    var min = Math.floor(diff/60000);
+    if (min < 60) return min + "분 전";
+    var hr = Math.floor(min/60);
+    if (hr < 24) return hr + "시간" + (min%60 ? " " + (min%60) + "분" : "") + " 전";
+    var day = Math.floor(hr/24);
+    return day + "일 " + (hr%24) + "시간 전";
+  }
+  function dateText(ts){
+    var d = new Date(ts);
+    var days = ["일","월","화","수","목","금","토"];
+    var h = d.getHours(), m = d.getMinutes();
+    var ampm = h < 12 ? "오전" : "오후";
+    var h12 = h % 12 === 0 ? 12 : h % 12;
+    return (d.getMonth()+1) + "월 " + d.getDate() + "일 (" + days[d.getDay()] + ") " +
+      ampm + " " + h12 + ":" + (m < 10 ? "0" : "") + m;
+  }
+  function placeText(r){
+    if (r.bayLabel) return r.bayLabel;
+    if (r.dong) return r.dong + " 근처";
+    if (r.nearDong) return r.nearDong;
+    return "위치 미지정";
+  }
+  function navUrl(r){
+    return "https://www.google.com/maps/dir/?api=1&destination=" + r.coords.lat + "," + r.coords.lng;
+  }
+
+  /* ---------- 약도 SVG ---------- */
+  function mapSvg(pin, interactive){
+    var s = "";
+    s += '<svg viewBox="0 0 400 310" role="img" aria-label="경주 센트럴 푸르지오 101동부터 107동, UZ센터 주차장 약도"' +
+         (interactive ? ' id="mapSvg"' : '') + '>';
+    s += '<rect x="0" y="0" width="400" height="310" fill="var(--map-bg)"/>';
+    /* 단지 내 도로 */
+    s += '<rect x="122" y="16" width="28" height="262" rx="6" fill="var(--map-road)"/>';
+    s += '<rect x="238" y="16" width="28" height="262" rx="6" fill="var(--map-road)"/>';
+    s += '<rect x="16" y="90" width="368" height="18" rx="6" fill="var(--map-road)"/>';
+    s += '<rect x="16" y="270" width="368" height="14" rx="6" fill="var(--map-road)"/>';
+    s += '<text x="318" y="66" font-size="12" font-weight="800" fill="var(--sub)" text-anchor="middle">UZ센터 주차장</text>';
+    /* 주차 칸 */
+    BAYS.forEach(function(b, i){
+      s += '<g ' + (interactive ? 'data-bay="' + i + '" style="cursor:pointer"' : '') + '>';
+      s += '<rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" rx="3" fill="var(--map-bay)"/>';
+      for (var k = 1; k < b.stalls; k++){
+        if (b.dir === "h"){
+          var lx = b.x + (b.w / b.stalls) * k;
+          s += '<line x1="' + lx + '" y1="' + b.y + '" x2="' + lx + '" y2="' + (b.y + b.h) + '" stroke="var(--map-road)" stroke-width="1.4"/>';
+        } else {
+          var ly = b.y + (b.h / b.stalls) * k;
+          s += '<line x1="' + b.x + '" y1="' + ly + '" x2="' + (b.x + b.w) + '" y2="' + ly + '" stroke="var(--map-road)" stroke-width="1.4"/>';
+        }
+      }
+      s += '</g>';
+    });
+    /* 동 건물 */
+    BUILDINGS.forEach(function(b, i){
+      var fill = b.isUz ? "var(--map-uz)" : "var(--map-bldg)";
+      var ink = b.isUz ? "var(--map-uz-ink)" : "var(--map-bldg-ink)";
+      s += '<g ' + (interactive ? 'data-bldg="' + i + '" style="cursor:pointer"' : '') + '>';
+      s += '<rect x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" rx="8" fill="' + fill + '"/>';
+      s += '<text x="' + (b.x + b.w/2) + '" y="' + (b.y + b.h/2) + '" font-size="' + (b.w < 55 ? 13 : 15) +
+           '" font-weight="900" fill="' + ink + '" text-anchor="middle" dominant-baseline="central">' + b.id + '</text>';
+      s += '</g>';
+    });
+    /* 출입구 */
+    s += '<rect x="163" y="288" width="74" height="19" rx="9.5" fill="var(--ink)"/>';
+    s += '<text x="200" y="298" font-size="11" font-weight="900" fill="var(--bg)" text-anchor="middle" dominant-baseline="central">▲ 출입구</text>';
+    /* 내 차 핀 */
+    if (pin){
+      s += '<g pointer-events="none">';
+      s += '<circle cx="' + pin.x + '" cy="' + pin.y + '" r="17" fill="#e5484d" opacity="0.22"/>';
+      s += '<path d="M' + pin.x + ' ' + (pin.y + 14) + ' C ' + (pin.x - 11) + ' ' + (pin.y + 1) + ', ' +
+           (pin.x - 10) + ' ' + (pin.y - 14) + ', ' + pin.x + ' ' + (pin.y - 14) + ' C ' +
+           (pin.x + 10) + ' ' + (pin.y - 14) + ', ' + (pin.x + 11) + ' ' + (pin.y + 1) + ', ' +
+           pin.x + ' ' + (pin.y + 14) + ' Z" fill="#e5484d" stroke="#fff" stroke-width="2"/>';
+      s += '<circle cx="' + pin.x + '" cy="' + (pin.y - 5) + '" r="4.6" fill="#fff"/>';
+      s += '</g>';
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  function renderMap(){
+    $("mapBox").innerHTML = mapSvg(draftPin, true);
+    var note = $("mapNote");
+    if (draftPin){
+      note.innerHTML = "📍 <b>" + esc(draftPin.label || (draftPin.dong + " 근처")) + "</b>에 찍었어요. 다른 곳을 누르면 옮겨져요.";
+    } else {
+      note.innerHTML = "<b>주차 칸이나 동 근처를 눌러</b> 위치를 찍어주세요.";
+    }
+    var svg = $("mapSvg");
+    svg.addEventListener("click", function(ev){
+      var rect = svg.getBoundingClientRect();
+      var x = (ev.clientX - rect.left) / rect.width * 400;
+      var y = (ev.clientY - rect.top) / rect.height * 310;
+      setPinFromTap(x, y, ev.target);
+    });
+  }
+
+  function nearestDong(x, y){
+    var best = null, bestD = Infinity;
+    BUILDINGS.forEach(function(b){
+      var cx = b.x + b.w/2, cy = b.y + b.h/2;
+      var d = (x-cx)*(x-cx) + (y-cy)*(y-cy);
+      if (d < bestD){ bestD = d; best = b; }
+    });
+    return best;
+  }
+
+  function setPinFromTap(x, y, target){
+    x = Math.max(8, Math.min(392, x));
+    y = Math.max(16, Math.min(292, y));
+    var g = target && target.closest ? target.closest("[data-bay],[data-bldg]") : null;
+    var dong, label;
+    if (g && g.hasAttribute("data-bay")){
+      var bay = BAYS[Number(g.getAttribute("data-bay"))];
+      dong = bay.dong; label = bay.label;
+    } else if (g && g.hasAttribute("data-bldg")){
+      var b = BUILDINGS[Number(g.getAttribute("data-bldg"))];
+      dong = b.id; label = b.id + " 근처";
+    } else {
+      var near = nearestDong(x, y);
+      dong = near.id; label = near.id + " 근처";
+    }
+    draftPin = { x: Math.round(x), y: Math.round(y), dong: dong, label: label };
+    if (!$("dongInput").value.trim()){
+      $("dongInput").value = dong === "UZ센터" ? "UZ센터" : dong + " 엘리베이터";
+    }
+    renderMap();
+  }
+
+  /* ---------- 층수 / 바로가기 ---------- */
+  function setFloor(f){
+    selectedFloor = f;
+    document.querySelectorAll(".floor-btn").forEach(function(btn){
+      btn.classList.toggle("on", btn.getAttribute("data-floor") === f);
+    });
+  }
+  document.querySelectorAll(".floor-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){ setFloor(btn.getAttribute("data-floor")); });
+  });
+
+  var FAVS = {
+    "uz":  { floor:"B1", x:318, y:168, dong:"UZ센터", label:"UZ센터 바로 앞" },
+    "101": { x:84,  y:256, dong:"101동", label:"101동 앞 주차열" },
+    "102": { x:57,  y:186, dong:"102동", label:"102동 위 주차열" },
+    "107": { x:196, y:256, dong:"107동", label:"107동 앞 주차열" }
+  };
+  document.querySelectorAll(".fav-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var fav = FAVS[btn.getAttribute("data-fav")];
+      if (!fav) return;
+      if (fav.floor) setFloor(fav.floor);
+      draftPin = { x:fav.x, y:fav.y, dong:fav.dong, label:fav.label };
+      $("dongInput").value = fav.dong === "UZ센터" ? "UZ센터" : fav.dong + " 엘리베이터";
+      renderMap();
+      toast("⭐ " + fav.label + "으로 찍었어요. 아래 버튼으로 저장하세요.");
+    });
+  });
+
+  /* ---------- 좌표 / 사진 ---------- */
+  $("coordsBtn").addEventListener("click", function(){
+    var btn = $("coordsBtn");
+    if (!navigator.geolocation){
+      toast("이 브라우저에서는 위치를 가져올 수 없어요.");
+      return;
+    }
+    btn.textContent = "📍 위치 찾는 중…";
+    navigator.geolocation.getCurrentPosition(function(pos){
+      draftCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      btn.classList.add("done");
+      btn.textContent = "✓ 좌표 찍힘";
+      toast("좌표를 남겼어요. 나중에 길찾기 버튼으로 지도 앱이 열려요.");
+    }, function(){
+      btn.textContent = "📍 좌표 찍기";
+      toast("위치를 가져오지 못했어요. 위치 권한을 허용했는지 확인해 주세요.");
+    }, { enableHighAccuracy:true, timeout:10000 });
+  });
+
+  $("photoBtn").addEventListener("click", function(){ $("photoInput").click(); });
+  $("photoInput").addEventListener("change", function(ev){
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function(){
+      var max = 900;
+      var scale = Math.min(1, max / Math.max(img.width, img.height));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      draftPhoto = canvas.toDataURL("image/jpeg", 0.72);
+      URL.revokeObjectURL(url);
+      var prev = $("photoPreview");
+      prev.src = draftPhoto;
+      prev.classList.add("show");
+      var btn = $("photoBtn");
+      btn.classList.add("done");
+      btn.textContent = "✓ 사진 준비됨";
+    };
+    img.onerror = function(){
+      URL.revokeObjectURL(url);
+      toast("사진을 불러오지 못했어요. 다른 사진으로 해주세요.");
+    };
+    img.src = url;
+  });
+
+  /* ---------- 요약 카드 / 지난 기록 ---------- */
+  function extraRows(r){
+    var rows = "";
+    if (r.pillar) rows += '<div class="row"><b>기둥·구역</b>' + esc(r.pillar) + '</div>';
+    if (r.nearDong) rows += '<div class="row"><b>가까운 곳</b>' + esc(r.nearDong) + '</div>';
+    if (r.memo) rows += '<div class="row"><b>메모</b>' + esc(r.memo) + '</div>';
+    return rows;
+  }
+
+  function renderSummary(){
+    var box = $("summaryCard");
+    if (!records.length){
+      box.innerHTML =
+        '<div class="label">마지막 주차</div>' +
+        '<div class="empty"><div><div class="big">아직 주차 기록이 없어요</div>' +
+        '<p>아래에서 찍고 저장하면 여기에 보여요.</p></div></div>';
+      return;
+    }
+    var r = records[0];
+    var f = FLOORS[r.floor] || FLOORS.B1;
+    var html = '<div class="label">마지막 주차</div>';
+    html += '<div class="summary-main">' +
+      '<div class="floor-badge floor-' + r.floor + '">' + f.name + '<small>' + f.sub + '</small></div>' +
+      '<div><div class="summary-where">' + esc(placeText(r)) + '</div>' +
+      '<div class="summary-when"><b>' + elapsedText(r.ts) + '</b> · ' + dateText(r.ts) + '에 세웠어요</div></div></div>';
+    var extra = extraRows(r);
+    if (extra) html += '<div class="summary-extra">' + extra + '</div>';
+    if (r.photo) html += '<img class="summary-photo" src="' + r.photo + '" alt="저장된 기둥 사진" />';
+    if (r.pin) html += '<details class="map-toggle"><summary>🗺 약도에서 위치 보기 ▾</summary>' +
+      '<div class="map-box summary-map">' + mapSvg(r.pin, false) + '</div></details>';
+    if (r.coords){
+      html += '<a class="nav-btn" href="' + navUrl(r) + '" target="_blank" rel="noopener">🧭 지도 앱으로 길찾기</a>';
+    }
+    box.innerHTML = html;
+  }
+
+  function renderHistory(){
+    var box = $("historyList");
+    if (!records.length){
+      box.innerHTML = '<p class="history-empty">저장한 기록이 아직 없어요. 첫 기록을 남겨보세요.</p>';
+      return;
+    }
+    var html = "";
+    records.slice(0, 5).forEach(function(r, i){
+      var f = FLOORS[r.floor] || FLOORS.B1;
+      html += '<details class="history-item">';
+      html += '<summary><span class="mini-badge floor-' + r.floor + '">' + f.name + '</span>' +
+        '<span class="history-title">' + esc(placeText(r)) + '</span>' +
+        '<span class="history-time">' + elapsedText(r.ts) + '<br>' + dateText(r.ts) + '</span></summary>';
+      html += '<div class="history-body">';
+      var extra = extraRows(r);
+      if (extra) html += extra;
+      if (r.photo) html += '<img src="' + r.photo + '" alt="저장된 기둥 사진" />';
+      html += '<div class="history-actions">';
+      if (r.coords) html += '<a href="' + navUrl(r) + '" target="_blank" rel="noopener">🧭 길찾기</a>';
+      html += '<button type="button" class="del-btn" data-del="' + r.id + '">이 기록 삭제</button>';
+      html += '</div></div></details>';
+    });
+    box.innerHTML = html;
+    box.querySelectorAll("[data-del]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (!btn.classList.contains("confirm")){
+          btn.classList.add("confirm");
+          btn.textContent = "정말 삭제할까요? 한 번 더 눌러주세요";
+          setTimeout(function(){
+            if (btn.isConnected){ btn.classList.remove("confirm"); btn.textContent = "이 기록 삭제"; }
+          }, 3500);
+          return;
+        }
+        var id = btn.getAttribute("data-del");
+        records = records.filter(function(r){ return String(r.id) !== id; });
+        persist();
+        renderAll();
+        toast("기록을 삭제했어요.");
+      });
+    });
+  }
+
+  function renderAll(){
+    renderSummary();
+    renderHistory();
+  }
+
+  /* ---------- 저장 ---------- */
+  $("saveBtn").addEventListener("click", function(){
+    if (!draftPin){
+      toast("약도에서 내 차 위치를 먼저 콕 찍어주세요.");
+      $("mapBox").scrollIntoView({ behavior:"smooth", block:"center" });
+      return;
+    }
+    var record = {
+      id: Date.now(),
+      ts: Date.now(),
+      floor: selectedFloor,
+      dong: draftPin.dong,
+      bayLabel: draftPin.label,
+      pin: { x:draftPin.x, y:draftPin.y },
+      pillar: $("pillarInput").value.trim(),
+      nearDong: $("dongInput").value.trim(),
+      memo: $("memoInput").value.trim(),
+      coords: draftCoords,
+      photo: draftPhoto
+    };
+    records.unshift(record);
+    records = records.slice(0, 20);
+    if (!persist()){
+      /* 용량 초과 시 사진 빼고 재시도 */
+      record.photo = "";
+      if (!persist()){
+        records.shift();
+        toast("저장 공간이 부족해 저장하지 못했어요. 지난 기록을 지워주세요.");
+        return;
+      }
+      toast("사진 용량이 커서 사진 없이 저장했어요.");
+    } else {
+      var f = FLOORS[selectedFloor];
+      toast("✓ " + f.name + " · " + placeText(record) + "에 주차 기록을 저장했어요.");
+    }
+    /* 입력 초기화 (층수는 그대로) */
+    draftPin = null; draftCoords = null; draftPhoto = "";
+    $("pillarInput").value = ""; $("dongInput").value = ""; $("memoInput").value = "";
+    var cb = $("coordsBtn");
+    cb.classList.remove("done");
+    cb.textContent = "📍 좌표 찍기";
+    var pb = $("photoBtn");
+    pb.classList.remove("done");
+    pb.textContent = "📷 사진 찍기";
+    $("moreFields").open = false;
+    $("photoPreview").classList.remove("show");
+    $("photoPreview").removeAttribute("src");
+    $("photoInput").value = "";
+    renderMap();
+    renderAll();
+    window.scrollTo({ top:0, behavior:"smooth" });
+  });
+
+  /* ---------- 야간 모드 ---------- */
+  function applyTheme(dark){
+    if (dark) document.documentElement.setAttribute("data-theme", "dark");
+    else document.documentElement.removeAttribute("data-theme");
+    $("themeBtn").textContent = dark ? "☀️ 밝게" : "🌙 야간";
+    try { localStorage.setItem(LS_THEME, dark ? "dark" : "light"); } catch(e){}
+  }
+  var savedTheme = null;
+  try { savedTheme = localStorage.getItem(LS_THEME); } catch(e){}
+  var startDark = savedTheme ? savedTheme === "dark"
+    : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  applyTheme(startDark);
+  $("themeBtn").addEventListener("click", function(){
+    applyTheme(document.documentElement.getAttribute("data-theme") !== "dark");
+  });
+
+  /* ---------- 시작 ---------- */
+  renderMap();
+  renderAll();
+  setInterval(renderSummary, 60000);
+})();
+</script>
+</body>
+</html>
