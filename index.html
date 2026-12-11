@@ -107,6 +107,17 @@
   .map-box svg{ display:block; width:100%; height:auto; touch-action:manipulation; }
   .map-note{ margin:7px 2px 0; font-size:13px; color:var(--sub); line-height:1.45; }
   .map-note b{ color:var(--ink); }
+  .outdoor-box{
+    min-height:148px; padding:24px 16px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:6px; text-align:center;
+  }
+  .outdoor-mark{
+    width:46px; height:46px; border-radius:14px; background:var(--out); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-size:23px; font-weight:900; line-height:1; margin-bottom:2px;
+  }
+  .outdoor-title{ font-size:19px; font-weight:900; letter-spacing:-.01em; }
+  .outdoor-sub{ font-size:13.5px; font-weight:700; color:var(--sub); line-height:1.45; }
 
   /* 선택 입력 — 접어둬서 화면을 짧게 */
   .more{ margin-top:10px; border-top:1px solid var(--line); }
@@ -438,8 +449,19 @@
   }
 
   function renderMap(){
-    $("mapBox").innerHTML = mapSvg(draftPin, true);
     var note = $("mapNote");
+    if (selectedFloor === "OUT"){
+      /* 야외는 아파트 동 약도를 보여주지 않고 야외 주차장임만 간단히 표시 */
+      $("mapBox").innerHTML =
+        '<div class="outdoor-box">' +
+        '<div class="outdoor-mark" aria-hidden="true">P</div>' +
+        '<div class="outdoor-title">야외 주차장</div>' +
+        '<div class="outdoor-sub">상가 앞 · 약도 없이 바로 저장할 수 있어요</div>' +
+        '</div>';
+      note.innerHTML = "<b>야외 주차장</b>으로 기록돼요. 필요하면 아래에서 메모를 남겨주세요.";
+      return;
+    }
+    $("mapBox").innerHTML = mapSvg(draftPin, true);
     if (draftPin){
       note.innerHTML = "📍 <b>" + esc(draftPin.label || (draftPin.dong + " 근처")) + "</b>에 찍었어요. 다른 곳을 누르면 옮겨져요.";
     } else {
@@ -492,6 +514,12 @@
     document.querySelectorAll(".floor-btn").forEach(function(btn){
       btn.classList.toggle("on", btn.getAttribute("data-floor") === f);
     });
+    if (f === "OUT"){
+      /* 약도에 찍어둔 동 위치는 야외 기록에 섞이지 않게 비움 */
+      draftPin = null;
+      $("dongInput").value = "";
+    }
+    renderMap();
   }
   document.querySelectorAll(".floor-btn").forEach(function(btn){
     btn.addEventListener("click", function(){ setFloor(btn.getAttribute("data-floor")); });
@@ -508,6 +536,7 @@
       var fav = FAVS[btn.getAttribute("data-fav")];
       if (!fav) return;
       if (fav.floor) setFloor(fav.floor);
+      else if (selectedFloor === "OUT") setFloor("B1"); /* 동 바로가기는 약도를 다시 보여줌 */
       draftPin = { x:fav.x, y:fav.y, dong:fav.dong, label:fav.label };
       $("dongInput").value = fav.dong === "UZ센터" ? "UZ센터" : fav.dong + " 엘리베이터";
       renderMap();
@@ -591,7 +620,7 @@
     var extra = extraRows(r);
     if (extra) html += '<div class="summary-extra">' + extra + '</div>';
     if (r.photo) html += '<img class="summary-photo" src="' + r.photo + '" alt="저장된 기둥 사진" />';
-    if (r.pin) html += '<details class="map-toggle"><summary>🗺 약도에서 위치 보기 ▾</summary>' +
+    if (r.pin && r.floor !== "OUT") html += '<details class="map-toggle"><summary>🗺 약도에서 위치 보기 ▾</summary>' +
       '<div class="map-box summary-map">' + mapSvg(r.pin, false) + '</div></details>';
     if (r.coords){
       html += '<a class="nav-btn" href="' + navUrl(r) + '" target="_blank" rel="noopener">🧭 지도 앱으로 길찾기</a>';
@@ -648,7 +677,8 @@
 
   /* ---------- 저장 ---------- */
   $("saveBtn").addEventListener("click", function(){
-    if (!draftPin){
+    var isOut = selectedFloor === "OUT";
+    if (!isOut && !draftPin){
       toast("약도에서 내 차 위치를 먼저 콕 찍어주세요.");
       $("mapBox").scrollIntoView({ behavior:"smooth", block:"center" });
       return;
@@ -657,9 +687,9 @@
       id: Date.now(),
       ts: Date.now(),
       floor: selectedFloor,
-      dong: draftPin.dong,
-      bayLabel: draftPin.label,
-      pin: { x:draftPin.x, y:draftPin.y },
+      dong: isOut ? "야외" : draftPin.dong,
+      bayLabel: isOut ? "야외 주차장 (상가 앞)" : draftPin.label,
+      pin: isOut ? null : { x:draftPin.x, y:draftPin.y },
       pillar: $("pillarInput").value.trim(),
       nearDong: $("dongInput").value.trim(),
       memo: $("memoInput").value.trim(),
