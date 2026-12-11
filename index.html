@@ -103,8 +103,11 @@
   /* 약도 SVG는 map-box의 바로 아래 자식만 — 야외 지도(Leaflet) 안의 작은 SVG까지
      width:100%로 늘어나면 오른쪽 아래 파란색·노란색 큰 네모로 지도를 덮는다 */
   .map-box > svg{ display:block; width:100%; height:auto; touch-action:manipulation; }
-  .outdoor-leaflet .leaflet-control-attribution svg{
-    width:12px !important; height:8px !important; display:inline-block; vertical-align:middle;
+  /* 지도 출처는 지도 위에 겹치지 않고, 지도 아래 작은 글씨로만 */
+  .outdoor-leaflet .leaflet-control-attribution{ display:none !important; }
+  .map-credit{
+    padding:3px 10px 0; background:var(--card); color:var(--sub); opacity:.6;
+    font-size:10.5px; line-height:1.4; text-align:right;
   }
   .map-note{ margin:7px 2px 0; font-size:13px; color:var(--sub); line-height:1.45; }
   .map-note b{ color:var(--ink); }
@@ -590,16 +593,15 @@
           '<div class="outdoor-leaflet" id="outdoorLeaflet" role="application" aria-label="야외 주차장 지도 — 눌러서 내 차 위치에 핀 찍기"></div>' +
           '<div class="outdoor-chip">야외 주차장 · 단지 앞</div>' +
           '</div>' +
+          '<div class="map-credit">지도 &copy; OpenStreetMap</div>' +
           '<div class="outdoor-actions">' +
           '<button type="button" class="outdoor-reset" id="outdoorReset">단지 앞으로</button>' +
           naver +
           '</div>';
-        outdoorMap = L.map("outdoorLeaflet", { scrollWheelZoom:false });
-        /* 오른쪽 아래 파란색·노란색 깃발 표시를 아예 빼고 지도 출처만 남김 */
-        if (outdoorMap.attributionControl) outdoorMap.attributionControl.setPrefix(false);
+        /* 출처 표시는 지도 위에 띄우지 않음 — 위 map-credit 작은 글씨로 대신함 */
+        outdoorMap = L.map("outdoorLeaflet", { scrollWheelZoom:false, attributionControl:false });
         var tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom:19,
-          attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          maxZoom:19
         }).addTo(outdoorMap);
         /* 지도 그림을 못 불러오면 빈 화면에 핀만 남으므로 안내를 바꿈 */
         outdoorTilesFailed = false;
