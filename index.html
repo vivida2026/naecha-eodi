@@ -142,6 +142,9 @@
   .shop-popup ul{ margin:0; padding-left:16px; font-size:13px; }
   .shop-list-fallback{ padding:10px 12px; background:#fff7e6; color:#5c3a06; font-size:13px; line-height:1.55; }
   .shop-list-fallback b{ display:block; margin-bottom:3px; }
+  .map-fallback-note{ padding:10px 12px; background:#fdf0ec; color:#7a2e1d; font-size:13.5px; font-weight:700; line-height:1.55; }
+  [data-theme="dark"] .map-fallback-note{ background:#3a231c; color:#f3c4b2; }
+  [data-theme="dark"] .shop-list-fallback{ background:#3a2f14; color:#f0d9a8; }
   /* '단지 앞으로'는 지도 위에 얹지 않고 지도 아래 작은 버튼으로 */
   .outdoor-actions{
     display:flex; align-items:center; gap:8px; padding:8px;
@@ -413,8 +416,11 @@
 
   /* ---------- 상태 ---------- */
   var selectedFloor = "B1";
+  var lastIndoorFloor = "B1"; /* 야외에서 동 바로가기를 누르면 돌아갈 층 */
   var draftPin = null;      /* {x,y,dong,label} — B1·B2 약도 핀 */
   var draftOutdoor = { lat:PRUGIO.lat, lng:PRUGIO.lng }; /* 야외 지도 핀 */
+  var outdoorPinSet = false; /* 사용자가 직접 찍은 핀인지 — 안 찍었으면 기본 위치를 저장하지 않음 */
+  var outdoorTilesFailed = false; /* 지도 그림을 못 불러와 핀 위치를 눈으로 못 보는 상태 */
   var outdoorMap = null;
   var outdoorMarker = null;
   var draftCoords = null;   /* {lat,lng} */
@@ -478,17 +484,16 @@
     if (r.floor === "OUT" && r.outdoorPin) return r.outdoorPin;
     if (r.coords) return r.coords;
     if (r.outdoorPin) return r.outdoorPin;
-    if (r.floor === "OUT") return PRUGIO;
-    return null;
+    return null; /* 핀 없이 저장된 야외 기록은 없는 위치를 지어내지 않음 */
   }
-  function outdoorEmbed(c){
+  function outdoorEmbed(c, withMarker){
     var bbox = (c.lng - 0.005) + "," + (c.lat - 0.003) + "," + (c.lng + 0.005) + "," + (c.lat + 0.003);
     return "https://www.openstreetmap.org/export/embed.html?bbox=" + bbox +
-      "&layer=mapnik&marker=" + c.lat + "," + c.lng;
+      "&layer=mapnik" + (withMarker === false ? "" : "&marker=" + c.lat + "," + c.lng);
   }
 
   /* ---------- 약도 SVG ---------- */
-  function mapSvg(pin, interactive){
+  function mapSvg(pin, interactive, floor){
     var s = "";
     s += '<svg viewBox="0 0 400 310" role="img" aria-label="경주 센트럴 푸르지오 101동부터 107동, UZ센터 주차장 약도"' +
          (interactive ? ' id="mapSvg"' : '') + '>';
@@ -527,6 +532,12 @@
     /* 출입구 */
     s += '<rect x="163" y="288" width="74" height="19" rx="9.5" fill="var(--ink)"/>';
     s += '<text x="200" y="298" font-size="11" font-weight="900" fill="var(--bg)" text-anchor="middle" dominant-baseline="central">▲ 출입구</text>';
+    /* B1·B2 약도가 같은 그림이라 층을 약도 안에 크게 표시 */
+    if (floor === "B1" || floor === "B2"){
+      s += '<rect x="10" y="286" width="92" height="20" rx="10" fill="var(--' + floor.toLowerCase() + ')"/>';
+      s += '<text x="56" y="296" font-size="11.5" font-weight="900" fill="#fff" text-anchor="middle" dominant-baseline="central">' +
+           floor + ' · ' + FLOORS[floor].sub + '</text>';
+    }
     /* 내 차 핀 */
     if (pin){
       s += '<g pointer-events="none">';
@@ -543,7 +554,28 @@
   }
 
   function outdoorNote(){
-    $("mapNote").innerHTML = "📍 <b>지도를 눌러 내 차 위치에 빨간 핀을 콕 찍어주세요.</b> 노란 <b>단지 앞 상가</b> 표시를 누르면 가게들이 보여요.";
+    if (!window.L){
+      $("mapNote").innerHTML = outdoorPinSet
+        ? "📍 <b>핀 위치를 남겼어요.</b> 아래 버튼으로 저장하세요."
+        : "⚠️ <b>지도를 불러오지 못해 핀을 찍을 수 없어요.</b> 위 버튼으로 현재 위치나 단지 앞을 찍거나, 그냥 저장하면 <b>핀 없이 야외로만</b> 저장돼요.";
+      return;
+    }
+    $("mapNote").innerHTML = outdoorPinSet
+      ? "📍 <b>빨간 핀이 내 차 자리예요.</b> 다르면 지도를 눌러 옮겨주세요. 노란 <b>단지 앞 상가</b> 표시를 누르면 가게들이 보여요."
+      : "📍 <b>빨간 핀은 단지 앞에 있어요.</b> 내 차 자리와 다르면 지도를 눌러 핀을 옮겨주세요. 노란 <b>단지 앞 상가</b> 표시를 누르면 가게들이 보여요.";
+  }
+  /* 야외 핀을 사용자가 직접 찍은 것으로 기록 */
+  function markOutdoor(lat, lng, keepCoords){
+    draftOutdoor = { lat:lat, lng:lng };
+    outdoorPinSet = true;
+    if (outdoorMarker) outdoorMarker.setLatLng([lat, lng]);
+    /* 핀을 옮기면 앞서 찍은 GPS 좌표와 어긋나므로 비움 */
+    if (!keepCoords && draftCoords){
+      draftCoords = null;
+      var cb = $("coordsBtn");
+      cb.classList.remove("done");
+      cb.textContent = "📍 좌표 찍기";
+    }
   }
 
   function renderMap(){
@@ -565,10 +597,16 @@
         outdoorMap = L.map("outdoorLeaflet", { scrollWheelZoom:false });
         /* 오른쪽 아래 파란색·노란색 깃발 표시를 아예 빼고 지도 출처만 남김 */
         if (outdoorMap.attributionControl) outdoorMap.attributionControl.setPrefix(false);
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        var tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom:19,
           attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         }).addTo(outdoorMap);
+        /* 지도 그림을 못 불러오면 빈 화면에 핀만 남으므로 안내를 바꿈 */
+        outdoorTilesFailed = false;
+        tiles.on("tileerror", function(){
+          outdoorTilesFailed = true;
+          $("mapNote").innerHTML = "⚠️ <b>지도 그림을 불러오지 못했어요.</b> 핀 위치를 눈으로 확인할 수 없으니, 아래 <b>단지 앞으로</b> 버튼을 누르거나 기둥·메모에 위치를 남겨주세요.";
+        });
         /* 단지 앞 상가 — 빨간 주차 핀과 헷갈리지 않게 노란 알약 표시 */
         var shopIcon = L.divIcon({
           className:"shop-pin",
@@ -586,42 +624,51 @@
         outdoorMarker = L.marker([draftOutdoor.lat, draftOutdoor.lng], { draggable:true, icon:icon, zIndexOffset:1000 })
           .addTo(outdoorMap);
         fitOutdoor();
-        function setOutdoor(lat, lng){
-          draftOutdoor = { lat:lat, lng:lng };
-          if (outdoorMarker) outdoorMarker.setLatLng([lat, lng]);
-          /* 핀을 옮기면 앞서 찍은 GPS 좌표와 어긋나므로 비움 */
-          if (draftCoords){
-            draftCoords = null;
-            var cb = $("coordsBtn");
-            cb.classList.remove("done");
-            cb.textContent = "📍 좌표 찍기";
-          }
-          outdoorNote();
-        }
-        outdoorMap.on("click", function(ev){ setOutdoor(ev.latlng.lat, ev.latlng.lng); });
+        outdoorMap.on("click", function(ev){ markOutdoor(ev.latlng.lat, ev.latlng.lng); outdoorNote(); });
         outdoorMarker.on("dragend", function(){
           var p = outdoorMarker.getLatLng();
-          setOutdoor(p.lat, p.lng);
+          markOutdoor(p.lat, p.lng);
+          outdoorNote();
         });
         $("outdoorReset").addEventListener("click", function(){
-          setOutdoor(PRUGIO.lat, PRUGIO.lng);
+          markOutdoor(PRUGIO.lat, PRUGIO.lng);
           fitOutdoor();
+          outdoorNote();
         });
       } else {
-        /* 지도 라이브러리를 못 불러오면 정적 지도로 보여주고 단지 앞 위치로 저장 */
+        /* 지도 라이브러리를 못 불러오면 핀을 찍을 수 없음을 알리고,
+           현재 위치·단지 앞 버튼으로만 핀을 남기게 함 (기본 위치를 몰래 저장하지 않음) */
         $("mapBox").innerHTML =
+          '<div class="map-fallback-note">⚠️ 지도를 불러오지 못해 이 화면에서는 핀을 찍을 수 없어요.</div>' +
           '<div class="outdoor-map-wrap">' +
           '<iframe class="outdoor-map" title="현곡 센트럴 푸르지오 앞 야외 주차장 지도" loading="lazy" src="' +
-          outdoorEmbed(draftOutdoor) + '"></iframe>' +
+          outdoorEmbed(draftOutdoor, outdoorPinSet) + '"></iframe>' +
           '<div class="outdoor-chip">야외 주차장 · 단지 앞</div>' +
+          '</div>' +
+          '<div class="outdoor-actions">' +
+          '<button type="button" class="outdoor-reset" id="outdoorGps">📍 현재 위치로 찍기</button>' +
+          '<button type="button" class="outdoor-reset" id="outdoorReset">단지 앞으로 찍기</button>' +
           '</div>' +
           '<div class="shop-list-fallback"><b>🏪 단지 앞 상가</b>' + esc(SHOP_LIST.join(" · ")) + '</div>' +
           naver;
+        $("outdoorGps").addEventListener("click", function(){
+          requestLocation(function(lat, lng){
+            draftCoords = { lat:lat, lng:lng };
+            markOutdoor(lat, lng, true);
+            renderMap();
+            toast("현재 위치로 핀을 남겼어요.");
+          });
+        });
+        $("outdoorReset").addEventListener("click", function(){
+          markOutdoor(PRUGIO.lat, PRUGIO.lng);
+          renderMap();
+          toast("단지 앞 위치로 핀을 남겼어요.");
+        });
       }
       outdoorNote();
       return;
     }
-    $("mapBox").innerHTML = mapSvg(draftPin, true);
+    $("mapBox").innerHTML = mapSvg(draftPin, true, selectedFloor);
     if (draftPin){
       note.innerHTML = "📍 <b>" + esc(draftPin.label || (draftPin.dong + " 근처")) + "</b>에 찍었어요. 다른 곳을 누르면 옮겨져요.";
     } else {
@@ -671,6 +718,7 @@
   /* ---------- 층수 / 바로가기 ---------- */
   function setFloor(f){
     selectedFloor = f;
+    if (f === "B1" || f === "B2") lastIndoorFloor = f;
     document.querySelectorAll(".floor-btn").forEach(function(btn){
       btn.classList.toggle("on", btn.getAttribute("data-floor") === f);
     });
@@ -686,7 +734,7 @@
   });
 
   var FAVS = {
-    "uz":  { floor:"B1", x:318, y:168, dong:"UZ센터", label:"UZ센터 바로 앞" },
+    "uz":  { x:318, y:168, dong:"UZ센터", label:"UZ센터 바로 앞" },
     "101": { x:84,  y:256, dong:"101동", label:"101동 앞 주차열" },
     "102": { x:57,  y:186, dong:"102동", label:"102동 위 주차열" },
     "107": { x:196, y:256, dong:"107동", label:"107동 앞 주차열" }
@@ -695,38 +743,49 @@
     btn.addEventListener("click", function(){
       var fav = FAVS[btn.getAttribute("data-fav")];
       if (!fav) return;
-      if (fav.floor) setFloor(fav.floor);
-      else if (selectedFloor === "OUT") setFloor("B1"); /* 동 바로가기는 약도를 다시 보여줌 */
+      /* 바로가기는 층을 바꾸지 않음 — B2에서 누르면 B2 그대로.
+         야외에서 누른 경우에만 마지막으로 보던 지하 층 약도로 돌아감 */
+      if (selectedFloor === "OUT") setFloor(lastIndoorFloor);
       draftPin = { x:fav.x, y:fav.y, dong:fav.dong, label:fav.label };
       $("dongInput").value = fav.dong === "UZ센터" ? "UZ센터" : fav.dong + " 엘리베이터";
       renderMap();
-      toast("⭐ " + fav.label + "으로 찍었어요. 아래 버튼으로 저장하세요.");
+      toast("⭐ " + selectedFloor + " · " + fav.label + "으로 찍었어요. 아래 버튼으로 저장하세요.");
     });
   });
 
   /* ---------- 좌표 / 사진 ---------- */
-  $("coordsBtn").addEventListener("click", function(){
-    var btn = $("coordsBtn");
+  function requestLocation(onOk, onFail){
     if (!navigator.geolocation){
       toast("이 브라우저에서는 위치를 가져올 수 없어요.");
+      if (onFail) onFail();
       return;
     }
-    btn.textContent = "📍 위치 찾는 중…";
+    toast("현재 위치를 찾는 중이에요…");
     navigator.geolocation.getCurrentPosition(function(pos){
-      draftCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      onOk(pos.coords.latitude, pos.coords.longitude);
+    }, function(){
+      toast("위치를 가져오지 못했어요. 위치 권한을 허용했는지 확인해 주세요.");
+      if (onFail) onFail();
+    }, { enableHighAccuracy:true, timeout:10000 });
+  }
+  $("coordsBtn").addEventListener("click", function(){
+    var btn = $("coordsBtn");
+    btn.textContent = "📍 위치 찾는 중…";
+    requestLocation(function(lat, lng){
+      draftCoords = { lat:lat, lng:lng };
       if (selectedFloor === "OUT"){
         /* 현재 위치를 야외 핀에도 반영 */
-        draftOutdoor = { lat:draftCoords.lat, lng:draftCoords.lng };
-        if (outdoorMarker) outdoorMarker.setLatLng([draftOutdoor.lat, draftOutdoor.lng]);
-        fitOutdoor();
+        markOutdoor(lat, lng, true);
+        if (window.L){ fitOutdoor(); outdoorNote(); }
+        else renderMap();
       }
       btn.classList.add("done");
       btn.textContent = "✓ 좌표 찍힘";
       toast("좌표를 남겼어요.");
     }, function(){
+      btn.classList.remove("done");
       btn.textContent = "📍 좌표 찍기";
-      toast("위치를 가져오지 못했어요. 위치 권한을 허용했는지 확인해 주세요.");
-    }, { enableHighAccuracy:true, timeout:10000 });
+    });
   });
 
   $("photoBtn").addEventListener("click", function(){ $("photoInput").click(); });
@@ -787,11 +846,16 @@
     if (extra) html += '<div class="summary-extra">' + extra + '</div>';
     if (r.photo) html += '<img class="summary-photo" src="' + r.photo + '" alt="저장된 기둥 사진" />';
     if (r.pin && r.floor !== "OUT") html += '<details class="map-toggle"><summary>🗺 약도에서 위치 보기 ▾</summary>' +
-      '<div class="map-box summary-map">' + mapSvg(r.pin, false) + '</div></details>';
+      '<div class="map-box summary-map">' + mapSvg(r.pin, false, r.floor) + '</div></details>';
     if (r.floor === "OUT"){
       var oc = navCoords(r);
-      html += '<div class="map-box summary-map"><iframe class="summary-outdoor-map" loading="lazy" ' +
-        'title="저장된 야외 주차 위치 지도" src="' + outdoorEmbed(oc) + '"></iframe></div>';
+      if (oc){
+        html += '<div class="map-box summary-map"><iframe class="summary-outdoor-map" loading="lazy" ' +
+          'title="저장된 야외 주차 위치 지도" src="' + outdoorEmbed(oc) + '"></iframe></div>';
+      } else {
+        html += '<div class="map-box summary-map"><div class="map-fallback-note">' +
+          '핀 위치 없이 야외로만 저장된 기록이에요. 단지 앞 상가 쪽을 둘러봐 주세요.</div></div>';
+      }
     }
     box.innerHTML = html;
   }
@@ -850,18 +914,21 @@
       $("mapBox").scrollIntoView({ behavior:"smooth", block:"center" });
       return;
     }
+    /* 야외 핀은 직접 찍었거나, 지도에서 핀이 눈에 보일 때만 저장.
+       지도를 못 불러온 상태에서 안 찍었으면 기본 위치를 지어내지 않고 핀 없이 저장 */
+    var hasOutdoorPin = isOut && (outdoorPinSet || (window.L && !outdoorTilesFailed));
     var record = {
       id: Date.now(),
       ts: Date.now(),
       floor: selectedFloor,
       dong: isOut ? "야외" : draftPin.dong,
-      bayLabel: isOut ? "야외 주차장 (단지 앞)" : draftPin.label,
+      bayLabel: isOut ? (hasOutdoorPin ? "야외 주차장 (단지 앞)" : "야외 주차장 (핀 없음)") : draftPin.label,
       pin: isOut ? null : { x:draftPin.x, y:draftPin.y },
-      outdoorPin: isOut ? { lat:draftOutdoor.lat, lng:draftOutdoor.lng } : null,
+      outdoorPin: hasOutdoorPin ? { lat:draftOutdoor.lat, lng:draftOutdoor.lng } : null,
       pillar: $("pillarInput").value.trim(),
       nearDong: $("dongInput").value.trim(),
       memo: $("memoInput").value.trim(),
-      coords: isOut ? { lat:draftOutdoor.lat, lng:draftOutdoor.lng } : draftCoords,
+      coords: hasOutdoorPin ? { lat:draftOutdoor.lat, lng:draftOutdoor.lng } : draftCoords,
       photo: draftPhoto
     };
     records.unshift(record);
@@ -875,6 +942,8 @@
         return;
       }
       toast("사진 용량이 커서 사진 없이 저장했어요.");
+    } else if (isOut && !hasOutdoorPin) {
+      toast("✓ 야외로 저장했어요. 핀 위치는 남기지 않았어요.");
     } else {
       var f = FLOORS[selectedFloor];
       toast("✓ " + f.name + " · " + placeText(record) + "에 주차 기록을 저장했어요.");
