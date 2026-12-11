@@ -74,11 +74,6 @@
     font-size:13.5px; font-weight:800; color:var(--b1);
   }
   .map-toggle summary::-webkit-details-marker{ display:none; }
-  .nav-btn{
-    display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px;
-    min-height:46px; border-radius:14px; background:var(--b1); color:#fff;
-    font-size:15px; font-weight:900; text-decoration:none; box-shadow:0 8px 18px rgba(21,94,239,.28);
-  }
   .empty{ display:flex; align-items:center; gap:10px; }
   .empty .big{ font-size:15.5px; font-weight:800; }
   .empty p{ margin:2px 0 0; color:var(--sub); font-size:13px; line-height:1.45; }
@@ -196,11 +191,10 @@
   .history-body .row b{ color:var(--sub); font-weight:700; margin-right:6px; }
   .history-body img{ width:100%; max-height:160px; object-fit:cover; border-radius:13px; border:1px solid var(--line); }
   .history-actions{ display:flex; gap:8px; margin-top:5px; }
-  .history-actions a, .history-actions button{
+  .history-actions button{
     flex:1; display:inline-flex; align-items:center; justify-content:center; min-height:42px;
-    border-radius:12px; font-size:14px; font-weight:800; text-decoration:none;
+    border-radius:12px; font-size:14px; font-weight:800;
   }
-  .history-actions a{ background:var(--b1); color:#fff; }
   .del-btn{ border:1.5px solid var(--line); background:var(--card); color:#d33f3f; }
   .del-btn.confirm{ background:#d33f3f; border-color:#d33f3f; color:#fff; }
   .history-empty{ color:var(--sub); font-size:14.5px; line-height:1.6; margin:2px; }
@@ -468,10 +462,6 @@
     if (r.floor === "OUT") return PRUGIO;
     return null;
   }
-  function navUrl(r){
-    var c = navCoords(r);
-    return "https://www.google.com/maps/dir/?api=1&destination=" + c.lat + "," + c.lng;
-  }
   function outdoorEmbed(c){
     var bbox = (c.lng - 0.005) + "," + (c.lat - 0.003) + "," + (c.lng + 0.005) + "," + (c.lat + 0.003);
     return "https://www.openstreetmap.org/export/embed.html?bbox=" + bbox +
@@ -708,7 +698,7 @@
       }
       btn.classList.add("done");
       btn.textContent = "✓ 좌표 찍힘";
-      toast("좌표를 남겼어요. 나중에 길찾기 버튼으로 지도 앱이 열려요.");
+      toast("좌표를 남겼어요.");
     }, function(){
       btn.textContent = "📍 좌표 찍기";
       toast("위치를 가져오지 못했어요. 위치 권한을 허용했는지 확인해 주세요.");
@@ -779,9 +769,6 @@
       html += '<div class="map-box summary-map"><iframe class="summary-outdoor-map" loading="lazy" ' +
         'title="저장된 야외 주차 위치 지도" src="' + outdoorEmbed(oc) + '"></iframe></div>';
     }
-    if (navCoords(r)){
-      html += '<a class="nav-btn" href="' + navUrl(r) + '" target="_blank" rel="noopener">🧭 지도 앱으로 길찾기</a>';
-    }
     box.innerHTML = html;
   }
 
@@ -803,7 +790,6 @@
       if (extra) html += extra;
       if (r.photo) html += '<img src="' + r.photo + '" alt="저장된 기둥 사진" />';
       html += '<div class="history-actions">';
-      if (navCoords(r)) html += '<a href="' + navUrl(r) + '" target="_blank" rel="noopener">🧭 길찾기</a>';
       html += '<button type="button" class="del-btn" data-del="' + r.id + '">이 기록 삭제</button>';
       html += '</div></div></details>';
     });
