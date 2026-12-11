@@ -100,7 +100,12 @@
   .fav-btn:active{ transform:scale(.97); }
 
   .map-box{ border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--map-bg); }
-  .map-box svg{ display:block; width:100%; height:auto; touch-action:manipulation; }
+  /* 약도 SVG는 map-box의 바로 아래 자식만 — 야외 지도(Leaflet) 안의 작은 SVG까지
+     width:100%로 늘어나면 오른쪽 아래 파란색·노란색 큰 네모로 지도를 덮는다 */
+  .map-box > svg{ display:block; width:100%; height:auto; touch-action:manipulation; }
+  .outdoor-leaflet .leaflet-control-attribution svg{
+    width:12px !important; height:8px !important; display:inline-block; vertical-align:middle;
+  }
   .map-note{ margin:7px 2px 0; font-size:13px; color:var(--sub); line-height:1.45; }
   .map-note b{ color:var(--ink); }
   .outdoor-map-wrap{ position:relative; }
@@ -399,7 +404,7 @@
     if (near){
       outdoorMap.fitBounds(
         [[draftOutdoor.lat, draftOutdoor.lng], [SHOPS.lat, SHOPS.lng]],
-        { paddingTopLeft:[34,60], paddingBottomRight:[34,36], maxZoom:17 }
+        { paddingTopLeft:[62,72], paddingBottomRight:[62,44], maxZoom:17 }
       );
     } else {
       outdoorMap.setView([draftOutdoor.lat, draftOutdoor.lng], 17);
@@ -558,6 +563,8 @@
           naver +
           '</div>';
         outdoorMap = L.map("outdoorLeaflet", { scrollWheelZoom:false });
+        /* 오른쪽 아래 파란색·노란색 깃발 표시를 아예 빼고 지도 출처만 남김 */
+        if (outdoorMap.attributionControl) outdoorMap.attributionControl.setPrefix(false);
         L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom:19,
           attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
