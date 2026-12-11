@@ -7,6 +7,7 @@
 <link rel="icon" href="data:," />
 <title>내차 어디?</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root{
@@ -109,8 +110,22 @@
   .map-note b{ color:var(--ink); }
   .outdoor-map-wrap{ position:relative; }
   .outdoor-map{ display:block; width:100%; height:260px; border:0; }
+  .outdoor-leaflet{ width:100%; height:260px; z-index:0; font-family:inherit; background:var(--map-bg); }
+  .summary-outdoor-map{ display:block; width:100%; height:200px; border:0; }
+  .car-pin{ background:none; border:none; }
+  .car-pin-dot{
+    width:34px; height:34px; margin:-6px 0 0 -6px; border-radius:50% 50% 50% 0;
+    background:#e5484d; border:2.5px solid #fff; transform:rotate(-45deg);
+    box-shadow:0 4px 12px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center;
+  }
+  .car-pin-dot::after{ content:""; width:11px; height:11px; border-radius:50%; background:#fff; }
+  .outdoor-reset{
+    position:absolute; right:10px; bottom:30px; z-index:600; min-height:36px; padding:0 12px;
+    border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--out);
+    font-size:13px; font-weight:800; box-shadow:var(--shadow);
+  }
   .outdoor-chip{
-    position:absolute; top:10px; left:50%; transform:translateX(-50%);
+    position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:600;
     max-width:calc(100% - 96px); padding:7px 13px; border-radius:999px;
     background:var(--card); border:1px solid var(--line); color:var(--out);
     font-size:13.5px; font-weight:900; line-height:1.3; text-align:center;
@@ -295,6 +310,7 @@
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
   "use strict";
@@ -332,9 +348,14 @@
     OUT:{ name:"야외", sub:"상가 앞" }
   };
 
+  var PRUGIO = { lat:35.8914, lng:129.1736 }; /* 현곡 센트럴 푸르지오 앞 */
+
   /* ---------- 상태 ---------- */
   var selectedFloor = "B1";
-  var draftPin = null;      /* {x,y,dong,label} */
+  var draftPin = null;      /* {x,y,dong,label} — B1·B2 약도 핀 */
+  var draftOutdoor = { lat:PRUGIO.lat, lng:PRUGIO.lng }; /* 야외 지도 핀 */
+  var outdoorMap = null;
+  var outdoorMarker = null;
   var draftCoords = null;   /* {lat,lng} */
   var draftPhoto = "";
   var records = loadRecords();
@@ -392,8 +413,21 @@
     if (r.nearDong) return r.nearDong;
     return "위치 미지정";
   }
+  function navCoords(r){
+    if (r.floor === "OUT" && r.outdoorPin) return r.outdoorPin;
+    if (r.coords) return r.coords;
+    if (r.outdoorPin) return r.outdoorPin;
+    if (r.floor === "OUT") return PRUGIO;
+    return null;
+  }
   function navUrl(r){
-    return "https://www.google.com/maps/dir/?api=1&destination=" + r.coords.lat + "," + r.coords.lng;
+    var c = navCoords(r);
+    return "https://www.google.com/maps/dir/?api=1&destination=" + c.lat + "," + c.lng;
+  }
+  function outdoorEmbed(c){
+    var bbox = (c.lng - 0.005) + "," + (c.lat - 0.003) + "," + (c.lng + 0.005) + "," + (c.lat + 0.003);
+    return "https://www.openstreetmap.org/export/embed.html?bbox=" + bbox +
+      "&layer=mapnik&marker=" + c.lat + "," + c.lng;
   }
 
   /* ---------- 약도 SVG ---------- */
@@ -451,18 +485,67 @@
     return s;
   }
 
+  function outdoorNote(){
+    $("mapNote").innerHTML = "📍 <b>지도를 눌러 내 차 위치에 핀을 콕 찍어주세요.</b> 핀을 끌어서 옮길 수도 있어요. 찍은 위치가 그대로 저장돼요.";
+  }
+
   function renderMap(){
     var note = $("mapNote");
+    if (outdoorMap){ outdoorMap.remove(); outdoorMap = null; outdoorMarker = null; }
     if (selectedFloor === "OUT"){
-      /* 야외는 아파트 동 약도 대신 현곡 센트럴 푸르지오 앞 실제 지도를 표시 */
-      $("mapBox").innerHTML =
-        '<div class="outdoor-map-wrap">' +
-        '<iframe class="outdoor-map" title="현곡 센트럴 푸르지오 앞 야외 주차장 지도" loading="lazy" ' +
-        'src="https://www.openstreetmap.org/export/embed.html?bbox=129.1686,35.8884,129.1786,35.8944&layer=mapnik&marker=35.8914,129.1736"></iframe>' +
-        '<div class="outdoor-chip">야외 주차장 · 단지 앞</div>' +
-        '</div>' +
-        '<a class="naver-link" href="https://map.naver.com/v5/search/경주%20센트럴%20푸르지오" target="_blank" rel="noopener">네이버지도에서 크게 보기 ↗</a>';
-      note.innerHTML = "<b>야외 주차장 · 단지 앞</b>으로 기록돼요. 필요하면 아래에서 메모를 남겨주세요.";
+      /* 야외는 아파트 동 약도 대신 현곡 센트럴 푸르지오 앞 실제 지도에서 핀을 찍음 */
+      var naver = '<a class="naver-link" href="https://map.naver.com/v5/search/경주%20센트럴%20푸르지오" target="_blank" rel="noopener">네이버지도에서 크게 보기 ↗</a>';
+      if (window.L){
+        $("mapBox").innerHTML =
+          '<div class="outdoor-map-wrap">' +
+          '<div class="outdoor-leaflet" id="outdoorLeaflet" role="application" aria-label="야외 주차장 지도 — 눌러서 내 차 위치에 핀 찍기"></div>' +
+          '<div class="outdoor-chip">야외 주차장 · 단지 앞</div>' +
+          '<button type="button" class="outdoor-reset" id="outdoorReset">단지 앞으로</button>' +
+          '</div>' + naver;
+        outdoorMap = L.map("outdoorLeaflet", { scrollWheelZoom:false })
+          .setView([draftOutdoor.lat, draftOutdoor.lng], 17);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom:19,
+          attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(outdoorMap);
+        var icon = L.divIcon({
+          className:"car-pin",
+          html:'<div class="car-pin-dot"></div>',
+          iconSize:[34,34], iconAnchor:[17,32]
+        });
+        outdoorMarker = L.marker([draftOutdoor.lat, draftOutdoor.lng], { draggable:true, icon:icon })
+          .addTo(outdoorMap);
+        function setOutdoor(lat, lng){
+          draftOutdoor = { lat:lat, lng:lng };
+          if (outdoorMarker) outdoorMarker.setLatLng([lat, lng]);
+          /* 핀을 옮기면 앞서 찍은 GPS 좌표와 어긋나므로 비움 */
+          if (draftCoords){
+            draftCoords = null;
+            var cb = $("coordsBtn");
+            cb.classList.remove("done");
+            cb.textContent = "📍 좌표 찍기";
+          }
+          outdoorNote();
+        }
+        outdoorMap.on("click", function(ev){ setOutdoor(ev.latlng.lat, ev.latlng.lng); });
+        outdoorMarker.on("dragend", function(){
+          var p = outdoorMarker.getLatLng();
+          setOutdoor(p.lat, p.lng);
+        });
+        $("outdoorReset").addEventListener("click", function(){
+          setOutdoor(PRUGIO.lat, PRUGIO.lng);
+          outdoorMap.setView([PRUGIO.lat, PRUGIO.lng], 17);
+        });
+      } else {
+        /* 지도 라이브러리를 못 불러오면 정적 지도로 보여주고 단지 앞 위치로 저장 */
+        $("mapBox").innerHTML =
+          '<div class="outdoor-map-wrap">' +
+          '<iframe class="outdoor-map" title="현곡 센트럴 푸르지오 앞 야외 주차장 지도" loading="lazy" src="' +
+          outdoorEmbed(draftOutdoor) + '"></iframe>' +
+          '<div class="outdoor-chip">야외 주차장 · 단지 앞</div>' +
+          '</div>' + naver;
+      }
+      outdoorNote();
       return;
     }
     $("mapBox").innerHTML = mapSvg(draftPin, true);
@@ -558,6 +641,12 @@
     btn.textContent = "📍 위치 찾는 중…";
     navigator.geolocation.getCurrentPosition(function(pos){
       draftCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      if (selectedFloor === "OUT"){
+        /* 현재 위치를 야외 핀에도 반영 */
+        draftOutdoor = { lat:draftCoords.lat, lng:draftCoords.lng };
+        if (outdoorMarker) outdoorMarker.setLatLng([draftOutdoor.lat, draftOutdoor.lng]);
+        if (outdoorMap) outdoorMap.setView([draftOutdoor.lat, draftOutdoor.lng], 17);
+      }
       btn.classList.add("done");
       btn.textContent = "✓ 좌표 찍힘";
       toast("좌표를 남겼어요. 나중에 길찾기 버튼으로 지도 앱이 열려요.");
@@ -626,7 +715,12 @@
     if (r.photo) html += '<img class="summary-photo" src="' + r.photo + '" alt="저장된 기둥 사진" />';
     if (r.pin && r.floor !== "OUT") html += '<details class="map-toggle"><summary>🗺 약도에서 위치 보기 ▾</summary>' +
       '<div class="map-box summary-map">' + mapSvg(r.pin, false) + '</div></details>';
-    if (r.coords){
+    if (r.floor === "OUT"){
+      var oc = navCoords(r);
+      html += '<div class="map-box summary-map"><iframe class="summary-outdoor-map" loading="lazy" ' +
+        'title="저장된 야외 주차 위치 지도" src="' + outdoorEmbed(oc) + '"></iframe></div>';
+    }
+    if (navCoords(r)){
       html += '<a class="nav-btn" href="' + navUrl(r) + '" target="_blank" rel="noopener">🧭 지도 앱으로 길찾기</a>';
     }
     box.innerHTML = html;
@@ -650,7 +744,7 @@
       if (extra) html += extra;
       if (r.photo) html += '<img src="' + r.photo + '" alt="저장된 기둥 사진" />';
       html += '<div class="history-actions">';
-      if (r.coords) html += '<a href="' + navUrl(r) + '" target="_blank" rel="noopener">🧭 길찾기</a>';
+      if (navCoords(r)) html += '<a href="' + navUrl(r) + '" target="_blank" rel="noopener">🧭 길찾기</a>';
       html += '<button type="button" class="del-btn" data-del="' + r.id + '">이 기록 삭제</button>';
       html += '</div></div></details>';
     });
@@ -692,12 +786,13 @@
       ts: Date.now(),
       floor: selectedFloor,
       dong: isOut ? "야외" : draftPin.dong,
-      bayLabel: isOut ? "야외 주차장 (상가 앞)" : draftPin.label,
+      bayLabel: isOut ? "야외 주차장 (단지 앞)" : draftPin.label,
       pin: isOut ? null : { x:draftPin.x, y:draftPin.y },
+      outdoorPin: isOut ? { lat:draftOutdoor.lat, lng:draftOutdoor.lng } : null,
       pillar: $("pillarInput").value.trim(),
       nearDong: $("dongInput").value.trim(),
       memo: $("memoInput").value.trim(),
-      coords: draftCoords,
+      coords: isOut ? { lat:draftOutdoor.lat, lng:draftOutdoor.lng } : draftCoords,
       photo: draftPhoto
     };
     records.unshift(record);
@@ -717,6 +812,7 @@
     }
     /* 입력 초기화 (층수는 그대로) */
     draftPin = null; draftCoords = null; draftPhoto = "";
+    /* 야외 핀은 저장한 자리에 그대로 둠 — 화면 핀과 다음 저장 위치가 어긋나지 않게 */
     $("pillarInput").value = ""; $("dongInput").value = ""; $("memoInput").value = "";
     var cb = $("coordsBtn");
     cb.classList.remove("done");
