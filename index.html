@@ -109,8 +109,8 @@
   .map-note{ margin:7px 2px 0; font-size:13px; color:var(--sub); line-height:1.45; }
   .map-note b{ color:var(--ink); }
   .outdoor-map-wrap{ position:relative; }
-  .outdoor-map{ display:block; width:100%; height:260px; border:0; }
-  .outdoor-leaflet{ width:100%; height:260px; z-index:0; font-family:inherit; background:var(--map-bg); }
+  .outdoor-map{ display:block; width:100%; height:300px; border:0; }
+  .outdoor-leaflet{ width:100%; height:300px; z-index:0; font-family:inherit; background:var(--map-bg); }
   .summary-outdoor-map{ display:block; width:100%; height:200px; border:0; }
   .car-pin{ background:none; border:none; }
   .car-pin-dot{
@@ -119,6 +119,24 @@
     box-shadow:0 4px 12px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center;
   }
   .car-pin-dot::after{ content:""; width:11px; height:11px; border-radius:50%; background:#fff; }
+  .shop-pin{ background:none; border:none; }
+  .shop-pin-pill{
+    position:relative; display:flex; align-items:center; justify-content:center; gap:4px;
+    width:124px; min-height:32px; padding:5px 8px; border-radius:999px;
+    background:#f59e0b; border:2px solid #fff; color:#3a2403;
+    font-size:13px; font-weight:900; line-height:1.2; white-space:nowrap;
+    box-shadow:0 4px 12px rgba(0,0,0,.32); cursor:pointer;
+  }
+  .shop-pin-pill::after{
+    content:""; position:absolute; left:50%; bottom:-7px; width:12px; height:12px;
+    background:#f59e0b; border-right:2px solid #fff; border-bottom:2px solid #fff;
+    transform:translateX(-50%) rotate(45deg);
+  }
+  .leaflet-popup-content{ font-family:inherit; margin:12px 14px; line-height:1.5; }
+  .shop-popup b{ display:block; font-size:14.5px; margin-bottom:5px; color:#92400e; }
+  .shop-popup ul{ margin:0; padding-left:16px; font-size:13px; }
+  .shop-list-fallback{ padding:10px 12px; background:#fff7e6; color:#5c3a06; font-size:13px; line-height:1.55; }
+  .shop-list-fallback b{ display:block; margin-bottom:3px; }
   .outdoor-reset{
     position:absolute; right:10px; bottom:30px; z-index:600; min-height:36px; padding:0 12px;
     border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--out);
@@ -349,6 +367,36 @@
   };
 
   var PRUGIO = { lat:35.8914, lng:129.1736 }; /* 현곡 센트럴 푸르지오 앞 */
+  /* 단지 앞(용담로 쪽) 상가 묶음 위치 — 킹스마트 현곡점(용담로 548-10) 일대.
+     가게마다 좌표가 따로 확인되지 않아 '단지 앞 상가' 하나로 표시한다. */
+  var SHOPS = { lat:35.8897, lng:129.1740 };
+  var SHOP_LIST = [
+    "킹스마트 현곡점 (용담로 548-10)",
+    "여우애김밥 경주푸르지오점",
+    "크린토피아 현곡푸르지오점",
+    "이디야커피 경주현곡점",
+    "성람빌딩 (용담로 548-18 · 안경 봄날, 용담한의원)",
+    "파리바게트 (새안현로)"
+  ];
+  function shopPopupHtml(){
+    return '<div class="shop-popup"><b>🏪 단지 앞 상가</b><ul>' +
+      SHOP_LIST.map(function(s){ return "<li>" + esc(s) + "</li>"; }).join("") +
+      "</ul></div>";
+  }
+  /* 내 차 핀과 단지 앞 상가가 한 화면에 같이 보이게 맞춤 */
+  function fitOutdoor(){
+    if (!outdoorMap) return;
+    var near = Math.abs(draftOutdoor.lat - SHOPS.lat) < 0.01 &&
+               Math.abs(draftOutdoor.lng - SHOPS.lng) < 0.01;
+    if (near){
+      outdoorMap.fitBounds(
+        [[draftOutdoor.lat, draftOutdoor.lng], [SHOPS.lat, SHOPS.lng]],
+        { paddingTopLeft:[34,60], paddingBottomRight:[34,36], maxZoom:17 }
+      );
+    } else {
+      outdoorMap.setView([draftOutdoor.lat, draftOutdoor.lng], 17);
+    }
+  }
 
   /* ---------- 상태 ---------- */
   var selectedFloor = "B1";
@@ -486,7 +534,7 @@
   }
 
   function outdoorNote(){
-    $("mapNote").innerHTML = "📍 <b>지도를 눌러 내 차 위치에 핀을 콕 찍어주세요.</b> 핀을 끌어서 옮길 수도 있어요. 찍은 위치가 그대로 저장돼요.";
+    $("mapNote").innerHTML = "📍 <b>지도를 눌러 내 차 위치에 빨간 핀을 콕 찍어주세요.</b> 노란 <b>단지 앞 상가</b> 표시를 누르면 가게들이 보여요.";
   }
 
   function renderMap(){
@@ -494,7 +542,7 @@
     if (outdoorMap){ outdoorMap.remove(); outdoorMap = null; outdoorMarker = null; }
     if (selectedFloor === "OUT"){
       /* 야외는 아파트 동 약도 대신 현곡 센트럴 푸르지오 앞 실제 지도에서 핀을 찍음 */
-      var naver = '<a class="naver-link" href="https://map.naver.com/v5/search/경주%20센트럴%20푸르지오" target="_blank" rel="noopener">네이버지도에서 크게 보기 ↗</a>';
+      var naver = '<a class="naver-link" href="https://map.naver.com/v5/search/경주%20센트럴%20푸르지오%20상가" target="_blank" rel="noopener">네이버지도에서 단지 앞 상가 크게 보기 ↗</a>';
       if (window.L){
         $("mapBox").innerHTML =
           '<div class="outdoor-map-wrap">' +
@@ -502,19 +550,28 @@
           '<div class="outdoor-chip">야외 주차장 · 단지 앞</div>' +
           '<button type="button" class="outdoor-reset" id="outdoorReset">단지 앞으로</button>' +
           '</div>' + naver;
-        outdoorMap = L.map("outdoorLeaflet", { scrollWheelZoom:false })
-          .setView([draftOutdoor.lat, draftOutdoor.lng], 17);
+        outdoorMap = L.map("outdoorLeaflet", { scrollWheelZoom:false });
         L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom:19,
           attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         }).addTo(outdoorMap);
+        /* 단지 앞 상가 — 빨간 주차 핀과 헷갈리지 않게 노란 알약 표시 */
+        var shopIcon = L.divIcon({
+          className:"shop-pin",
+          html:'<div class="shop-pin-pill">🏪 단지 앞 상가</div>',
+          iconSize:[124,40], iconAnchor:[62,40]
+        });
+        L.marker([SHOPS.lat, SHOPS.lng], { icon:shopIcon, zIndexOffset:500, keyboard:true, title:"단지 앞 상가" })
+          .addTo(outdoorMap)
+          .bindPopup(shopPopupHtml(), { maxWidth:260 });
         var icon = L.divIcon({
           className:"car-pin",
           html:'<div class="car-pin-dot"></div>',
           iconSize:[34,34], iconAnchor:[17,32]
         });
-        outdoorMarker = L.marker([draftOutdoor.lat, draftOutdoor.lng], { draggable:true, icon:icon })
+        outdoorMarker = L.marker([draftOutdoor.lat, draftOutdoor.lng], { draggable:true, icon:icon, zIndexOffset:1000 })
           .addTo(outdoorMap);
+        fitOutdoor();
         function setOutdoor(lat, lng){
           draftOutdoor = { lat:lat, lng:lng };
           if (outdoorMarker) outdoorMarker.setLatLng([lat, lng]);
@@ -534,7 +591,7 @@
         });
         $("outdoorReset").addEventListener("click", function(){
           setOutdoor(PRUGIO.lat, PRUGIO.lng);
-          outdoorMap.setView([PRUGIO.lat, PRUGIO.lng], 17);
+          fitOutdoor();
         });
       } else {
         /* 지도 라이브러리를 못 불러오면 정적 지도로 보여주고 단지 앞 위치로 저장 */
@@ -543,7 +600,9 @@
           '<iframe class="outdoor-map" title="현곡 센트럴 푸르지오 앞 야외 주차장 지도" loading="lazy" src="' +
           outdoorEmbed(draftOutdoor) + '"></iframe>' +
           '<div class="outdoor-chip">야외 주차장 · 단지 앞</div>' +
-          '</div>' + naver;
+          '</div>' +
+          '<div class="shop-list-fallback"><b>🏪 단지 앞 상가</b>' + esc(SHOP_LIST.join(" · ")) + '</div>' +
+          naver;
       }
       outdoorNote();
       return;
@@ -645,7 +704,7 @@
         /* 현재 위치를 야외 핀에도 반영 */
         draftOutdoor = { lat:draftCoords.lat, lng:draftCoords.lng };
         if (outdoorMarker) outdoorMarker.setLatLng([draftOutdoor.lat, draftOutdoor.lng]);
-        if (outdoorMap) outdoorMap.setView([draftOutdoor.lat, draftOutdoor.lng], 17);
+        fitOutdoor();
       }
       btn.classList.add("done");
       btn.textContent = "✓ 좌표 찍힘";
