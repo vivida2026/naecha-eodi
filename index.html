@@ -24,6 +24,7 @@
     --field:#f1f5f8; --b1:#155eef; --b2:#e06f12; --out:#178a5c;
     --map-bg:#e7edf3; --map-road:#ffffff; --map-bldg:#c9d6e4; --map-bldg-ink:#33506e;
     --map-bay:#bcd3ee; --map-uz:#f3d9ae; --map-uz-ink:#7a5210;
+    --map-out:#d8efe1; --map-out-ink:#0d6844;
     --shadow:0 10px 30px rgba(30,60,100,.09);
   }
   [data-theme="dark"]{
@@ -31,6 +32,7 @@
     --field:#101923; --b1:#3b82f6; --b2:#f08a2e; --out:#25b57f;
     --map-bg:#141e29; --map-road:#22303f; --map-bldg:#2c4157; --map-bldg-ink:#c4d7ea;
     --map-bay:#2c4a72; --map-uz:#57431f; --map-uz-ink:#f0d9a8;
+    --map-out:#17382a; --map-out-ink:#8fe3ba;
     --shadow:0 2px 14px rgba(0,0,0,.35);
   }
   html{ color-scheme: light dark; }
@@ -363,7 +365,7 @@
   var LS_RECORDS = "naeca_eodi_records_v1";
   var LS_THEME = "naeca_eodi_theme_v1";
 
-  /* ---------- 약도 데이터 (101~107동·UZ센터·출입구 배치, viewBox 400x310) ---------- */
+  /* ---------- 약도 데이터 (101~107동·UZ센터·출입구 배치, viewBox 400x372 — 위쪽 62는 야외 주차장 구역) ---------- */
   var BUILDINGS = [
     { id:"104동", x:34,  y:28,  w:88, h:48, pinX:78,  pinY:78 },
     { id:"105동", x:150, y:28,  w:88, h:48, pinX:194, pinY:78 },
@@ -507,9 +509,22 @@
   /* ---------- 약도 SVG ---------- */
   function mapSvg(pin, interactive, floor){
     var s = "";
-    s += '<svg viewBox="0 0 400 310" role="img" aria-label="경주 센트럴 푸르지오 101동부터 107동, UZ센터 주차장 약도"' +
+    s += '<svg viewBox="0 0 400 372" role="img" aria-label="경주 센트럴 푸르지오 단지 앞 야외 주차장과 101동부터 107동, UZ센터 주차장 약도"' +
          (interactive ? ' id="mapSvg"' : '') + '>';
-    s += '<rect x="0" y="0" width="400" height="310" fill="var(--map-bg)"/>';
+    s += '<rect x="0" y="0" width="400" height="372" fill="var(--map-bg)"/>';
+    /* 단지 앞 야외 주차장 — B1·B2 약도 위쪽에도 표시하고, 누르면 야외 실제 지도로 전환.
+       아래 약도는 기존 좌표 그대로 62만큼 내려서 그려 저장된 핀 위치가 어긋나지 않게 함 */
+    s += '<g ' + (interactive ? 'data-outdoor="1" style="cursor:pointer"' : '') + '>';
+    s += '<rect x="10" y="7" width="380" height="50" rx="12" fill="var(--map-out)" stroke="var(--out)" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    s += '<circle cx="33" cy="23" r="12.5" fill="var(--out)"/>';
+    s += '<text x="33" y="23.5" font-size="13" font-weight="900" fill="#fff" text-anchor="middle" dominant-baseline="central">P</text>';
+    s += '<text x="52" y="23.5" font-size="15" font-weight="900" fill="var(--map-out-ink)" dominant-baseline="central">야외 주차장 · 단지 앞</text>';
+    if (interactive){
+      s += '<text x="378" y="23.5" font-size="11.5" font-weight="800" fill="var(--out)" text-anchor="end" dominant-baseline="central">눌러서 핀 찍기 ›</text>';
+    }
+    s += '<text x="200" y="47" font-size="10.5" font-weight="700" fill="var(--map-out-ink)" text-anchor="middle">상가 · 킹스마트 · 여우애김밥 · 크린토피아 · 이디야 · 성람빌딩 · 파리바게트</text>';
+    s += '</g>';
+    s += '<g transform="translate(0,62)">';
     /* 단지 내 도로 */
     s += '<rect x="122" y="16" width="28" height="262" rx="6" fill="var(--map-road)"/>';
     s += '<rect x="238" y="16" width="28" height="262" rx="6" fill="var(--map-road)"/>';
@@ -561,7 +576,7 @@
       s += '<circle cx="' + pin.x + '" cy="' + (pin.y - 5) + '" r="4.6" fill="#fff"/>';
       s += '</g>';
     }
-    s += '</svg>';
+    s += '</g></svg>';
     return s;
   }
 
@@ -681,15 +696,21 @@
     }
     $("mapBox").innerHTML = mapSvg(draftPin, true, selectedFloor);
     if (draftPin){
-      note.innerHTML = "📍 <b>" + esc(draftPin.label || (draftPin.dong + " 근처")) + "</b>에 찍었어요. 다른 곳을 누르면 옮겨져요.";
+      note.innerHTML = "📍 <b>" + esc(draftPin.label || (draftPin.dong + " 근처")) + "</b>에 찍었어요. 다른 곳을 누르면 옮겨져요. 위쪽 <b>야외 주차장</b>을 누르면 야외 지도로 바뀌어요.";
     } else {
-      note.innerHTML = "<b>주차 칸이나 동 근처를 눌러</b> 위치를 찍어주세요.";
+      note.innerHTML = "<b>주차 칸이나 동 근처를 눌러</b> 위치를 찍어주세요. 위쪽 <b>야외 주차장</b>을 누르면 야외 지도로 바뀌어요.";
     }
     var svg = $("mapSvg");
     svg.addEventListener("click", function(ev){
+      /* 위쪽 야외 주차장 구역을 누르면 야외 실제 지도로 전환 */
+      if (ev.target.closest && ev.target.closest("[data-outdoor]")){
+        setFloor("OUT");
+        toast("야외 주차장 지도예요. 내 차 자리에 빨간 핀을 찍어주세요.");
+        return;
+      }
       var rect = svg.getBoundingClientRect();
       var x = (ev.clientX - rect.left) / rect.width * 400;
-      var y = (ev.clientY - rect.top) / rect.height * 310;
+      var y = (ev.clientY - rect.top) / rect.height * 372 - 62;
       setPinFromTap(x, y, ev.target);
     });
   }
