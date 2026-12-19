@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <!-- 홈 화면 아이콘: 파란 배경에 흰 자동차 그림 (깃허브 절대 주소 — 내보낸 파일에서도 크롬이 아이콘을 불러올 수 있게) -->
-<link rel="icon" type="image/svg+xml" href="https://vivida2026.github.io/naecha-eodi/car-icon.svg" />
 <link rel="icon" type="image/png" sizes="192x192" href="https://vivida2026.github.io/naecha-eodi/icon-192.png" />
-<link rel="apple-touch-icon" sizes="180x180" href="https://vivida2026.github.io/naecha-eodi/icon-180.png" />
-<link rel="manifest" href="data:application/octet-stream;base64,eyJiYWNrZ3JvdW5kX2NvbG9yIjoiI2U5ZWZmNCIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiaWNvbnMiOlt7InB1cnBvc2UiOiJhbnkiLCJzaXplcyI6IjE5MngxOTIiLCJzcmMiOiJodHRwczovL3ZpdmlkYTIwMjYuZ2l0aHViLmlvL25hZWNoYS1lb2RpL2ljb24tMTkyLnBuZyIsInR5cGUiOiJpbWFnZS9wbmcifSx7InB1cnBvc2UiOiJhbnkiLCJzaXplcyI6IjUxMng1MTIiLCJzcmMiOiJodHRwczovL3ZpdmlkYTIwMjYuZ2l0aHViLmlvL25hZWNoYS1lb2RpL2ljb24tNTEyLnBuZyIsInR5cGUiOiJpbWFnZS9wbmcifSx7InB1cnBvc2UiOiJtYXNrYWJsZSIsInNpemVzIjoiNTEyeDUxMiIsInNyYyI6Imh0dHBzOi8vdml2aWRhMjAyNi5naXRodWIuaW8vbmFlY2hhLWVvZGkvaWNvbi01MTIucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9LHsicHVycG9zZSI6ImFueSIsInNpemVzIjoiYW55Iiwic3JjIjoiaHR0cHM6Ly92aXZpZGEyMDI2LmdpdGh1Yi5pby9uYWVjaGEtZW9kaS9jYXItaWNvbi5zdmciLCJ0eXBlIjoiaW1hZ2Uvc3ZnK3htbCJ9XSwiaWQiOiJodHRwczovL3ZpdmlkYTIwMjYuZ2l0aHViLmlvL25hZWNoYS1lb2RpLyIsImxhbmciOiJrbyIsIm5hbWUiOiLrgrTssKgg7Ja065SUPyDCtyDqsr3so7wg7IS87Yq465+0IO2RuOultOyngOyYpCIsInNjb3BlIjoiaHR0cHM6Ly92aXZpZGEyMDI2LmdpdGh1Yi5pby9uYWVjaGEtZW9kaS8iLCJzaG9ydF9uYW1lIjoi64K07LCoIOyWtOuUlD8iLCJzdGFydF91cmwiOiJodHRwczovL3ZpdmlkYTIwMjYuZ2l0aHViLmlvL25hZWNoYS1lb2RpLyIsInRoZW1lX2NvbG9yIjoiIzE1NWVlZiJ9" />
+<link rel="icon" type="image/png" sizes="192x192" href="https://vivida2026.github.io/naecha-eodi/icon-192.png" />
+<link rel="apple-touch-icon" href="https://vivida2026.github.io/naecha-eodi/icon-192.png" />
+<link rel="manifest" href="https://vivida2026.github.io/naecha-eodi/manifest.json" />
 <meta name="theme-color" content="#155eef" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -423,18 +423,21 @@
     { id:"106동", x:124, y:198, w:56, h:32, pinX:152, pinY:240 },
     { id:"110동", x:230, y:202, w:56, h:32, pinX:258, pinY:244 },
     { id:"114동", x:294, y:212, w:56, h:32, pinX:322, pinY:254 },
+    /* UZ센터는 주차장 아래쪽 — 주차열(위, y238)과 건물(아래, y254) 위치를 서로 바꿈.
+       107·108동보다 먼저 그려서 건물 모서리가 이웃 동을 덮지 않게 함 */
+    { id:"UZ센터", x:172, y:254, w:56, h:28, pinX:200, pinY:244, isUz:true },
     { id:"102동", x:40,  y:270, w:56, h:32, pinX:68,  pinY:312 },
     { id:"107동", x:122, y:272, w:56, h:32, pinX:150, pinY:314 },
     { id:"108동", x:220, y:272, w:56, h:32, pinX:248, pinY:314 },
     { id:"115동", x:294, y:276, w:56, h:32, pinX:322, pinY:318 },
     { id:"101동", x:90,  y:312, w:56, h:32, pinX:118, pinY:352 },
-    { id:"109동", x:254, y:312, w:56, h:32, pinX:282, pinY:352 },
-    { id:"UZ센터", x:172, y:238, w:56, h:28, pinX:200, pinY:276, isUz:true }
+    { id:"109동", x:254, y:312, w:56, h:32, pinX:282, pinY:352 }
   ];
   var ALL_BAYS = ALL_BUILDINGS.map(function(b){
     return {
       label: b.isUz ? "UZ센터 바로 앞" : b.id + " 앞 주차열",
-      dong: b.id, x: b.x, y: b.y + b.h + 4, w: b.w, h: 12, dir: "h", stalls: 5
+      /* UZ센터 주차열만 건물 위쪽에 있음 (건물과 위치를 바꾼 자리) */
+      dong: b.id, x: b.x, y: b.isUz ? b.y - 16 : b.y + b.h + 4, w: b.w, h: 12, dir: "h", stalls: 5
     };
   });
   /* 전체 보기 아래쪽 야외 구역(약도 좌표) <-> 실제 좌표 변환 */
@@ -1024,7 +1027,7 @@
     "107": { x:196, y:256, dong:"107동", label:"107동 앞 주차열" }
   };
   var ALL_FAVS = {
-    "uz":  { x:200, y:276, dong:"UZ센터", label:"UZ센터 바로 앞" },
+    "uz":  { x:200, y:244, dong:"UZ센터", label:"UZ센터 바로 앞" },
     "101": { x:118, y:352, dong:"101동", label:"101동 앞 주차열" },
     "102": { x:68,  y:312, dong:"102동", label:"102동 앞 주차열" },
     "107": { x:150, y:314, dong:"107동", label:"107동 앞 주차열" }
