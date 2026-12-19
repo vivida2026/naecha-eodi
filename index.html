@@ -396,13 +396,15 @@
     { id:"102동", x:34,  y:190, w:46, h:50, pinX:57,  pinY:186 },
     { id:"101동", x:84,  y:210, w:50, h:38, pinX:84,  pinY:256 },
     { id:"107동", x:154, y:196, w:84, h:52, pinX:196, pinY:256 },
-    { id:"UZ센터", x:266, y:112, w:104, h:40, pinX:318, pinY:168, isUz:true }
+    /* UZ센터는 주차 칸 아래쪽 — 주차 칸(위)과 건물(아래) 위치를 서로 바꿈.
+       핀은 건물 바로 위 주차열(바로 앞)에 찍힘 */
+    { id:"UZ센터", x:266, y:208, w:104, h:40, pinX:318, pinY:190, isUz:true }
   ];
   var BAYS = [
-    { label:"UZ센터 바로 앞", dong:"UZ센터", x:268, y:162, w:100, h:16, dir:"h", stalls:8 },
-    { label:"UZ센터 아래 1열", dong:"UZ센터", x:270, y:190, w:22, h:64, dir:"v", stalls:6 },
-    { label:"UZ센터 아래 2열", dong:"UZ센터", x:307, y:190, w:22, h:64, dir:"v", stalls:6 },
-    { label:"UZ센터 아래 3열", dong:"UZ센터", x:344, y:190, w:22, h:64, dir:"v", stalls:6 },
+    { label:"UZ센터 바로 앞", dong:"UZ센터", x:268, y:182, w:100, h:16, dir:"h", stalls:8 },
+    { label:"UZ센터 위 1열", dong:"UZ센터", x:270, y:112, w:22, h:64, dir:"v", stalls:6 },
+    { label:"UZ센터 위 2열", dong:"UZ센터", x:307, y:112, w:22, h:64, dir:"v", stalls:6 },
+    { label:"UZ센터 위 3열", dong:"UZ센터", x:344, y:112, w:22, h:64, dir:"v", stalls:6 },
     { label:"101동 앞 주차열", dong:"101동", x:38, y:254, w:94, h:14, dir:"h", stalls:7 },
     { label:"102동 위 주차열", dong:"102동", x:38, y:174, w:82, h:12, dir:"h", stalls:6 },
     { label:"107동 앞 주차열", dong:"107동", x:156, y:254, w:82, h:14, dir:"h", stalls:6 },
@@ -1021,7 +1023,7 @@
   });
 
   var FAVS = {
-    "uz":  { x:318, y:168, dong:"UZ센터", label:"UZ센터 바로 앞" },
+    "uz":  { x:318, y:190, dong:"UZ센터", label:"UZ센터 바로 앞" },
     "101": { x:84,  y:256, dong:"101동", label:"101동 앞 주차열" },
     "102": { x:57,  y:186, dong:"102동", label:"102동 위 주차열" },
     "107": { x:196, y:256, dong:"107동", label:"107동 앞 주차열" }
