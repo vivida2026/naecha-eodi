@@ -7,7 +7,7 @@
 <!-- 홈 화면 아이콘: 파란 배경에 흰 자동차 그림 (깃허브 절대 주소 — 내보낸 파일에서도 크롬이 아이콘을 불러올 수 있게) -->
 <link rel="icon" type="image/png" sizes="192x192" href="https://vivida2026.github.io/naecha-eodi/icon-192.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="https://vivida2026.github.io/naecha-eodi/icon-192.png" />
-<link rel="apple-touch-icon" href="https://vivida2026.github.io/naecha-eodi/icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="https://vivida2026.github.io/naecha-eodi/icon-180.png" />
 <link rel="manifest" href="https://vivida2026.github.io/naecha-eodi/manifest.json" />
 <meta name="theme-color" content="#155eef" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -286,7 +286,6 @@
     <div class="p-mark" aria-hidden="true">P</div>
     <div class="top-title">
       <div class="name">내차 어디?</div>
-      <div class="place">경주 센트럴 푸르지오</div>
     </div>
     <div class="top-actions">
       <div class="byline">by 정원</div>
@@ -465,8 +464,8 @@
   var SHOPS = { lat:35.8897, lng:129.1740 };
   var SHOP_LIST = [
     "킹스마트 현곡점 (용담로 548-10)",
-    "여우애김밥 경주푸르지오점",
-    "크린토피아 현곡푸르지오점",
+    "여우애김밥",
+    "크린토피아",
     "이디야커피 경주현곡점",
     "성람빌딩 (용담로 548-18 · 안경 봄날, 용담한의원)",
     "파리바게트 (새안현로)"
@@ -576,7 +575,7 @@
   /* ---------- 약도 SVG ---------- */
   function mapSvg(pin, interactive, floor){
     var s = "";
-    s += '<svg viewBox="0 0 400 372" role="img" aria-label="경주 센트럴 푸르지오 단지 앞 야외 주차장과 101동부터 107동, UZ센터 주차장 약도"' +
+    s += '<svg viewBox="0 0 400 372" role="img" aria-label="단지 앞 야외 주차장과 101동부터 107동, UZ센터 주차장 약도"' +
          (interactive ? ' id="mapSvg"' : '') + '>';
     s += '<rect x="0" y="0" width="400" height="372" fill="var(--map-bg)"/>';
     /* 단지 앞 야외 주차장 — B1·B2 약도 위쪽에도 표시하고, 누르면 야외 실제 지도로 전환.
@@ -652,7 +651,7 @@
     allMapCount++;
     var clipId = "allSiteClip" + allMapCount;
     var s = "";
-    s += '<svg viewBox="0 28 400 424" role="img" aria-label="경주 센트럴 푸르지오 단지 전체 약도 — 실제 배치대로 놓인 101동부터 115동까지 15개 동과 UZ센터, 단지 전체를 덮는 지하 B1 B2 주차장, 아래쪽 단지 밖 상가 앞 야외 주차장"' +
+    s += '<svg viewBox="0 28 400 424" role="img" aria-label="단지 전체 약도 — 실제 배치대로 놓인 101동부터 115동까지 15개 동과 UZ센터, 단지 전체를 덮는 지하 B1 B2 주차장, 아래쪽 단지 밖 상가 앞 야외 주차장"' +
          (interactive ? ' id="allMapSvg"' : '') + '>';
     s += '<rect x="0" y="28" width="400" height="424" fill="var(--map-bg)"/>';
     /* 단지 부지 전체 = 지하 주차장 (100% 지하 주차, 지상은 차 없는 단지) — 흰 바탕에 파란 직사각형 테두리 */
@@ -853,7 +852,7 @@
         $("mapBox").innerHTML =
           '<div class="map-fallback-note">⚠️ 지도를 불러오지 못해 이 화면에서는 핀을 찍을 수 없어요.</div>' +
           '<div class="outdoor-map-wrap">' +
-          '<iframe class="outdoor-map" title="현곡 센트럴 푸르지오 앞 야외 주차장 지도" loading="lazy" src="' +
+          '<iframe class="outdoor-map" title="단지 앞 야외 주차장 지도" loading="lazy" src="' +
           outdoorEmbed(draftOutdoor, outdoorPinSet) + '"></iframe>' +
           '<div class="outdoor-chip">야외 주차장 · 단지 앞</div>' +
           '</div>' +
@@ -1290,7 +1289,7 @@
   });
 
   /* ---------- 공유하기 ---------- */
-  var SHARE_TITLE = "내차 어디? - 경주 센트럴 푸르지오 주차 기록";
+  var SHARE_TITLE = "내차 어디? 주차 기록";
   var SHARE_URL = "https://vivida2026.github.io/naecha-eodi/";
   function copyLink(url, msg){
     function done(){ toast(msg || "링크가 복사됐어요"); }
