@@ -125,6 +125,10 @@
     background:var(--card); color:var(--ink); font-size:13px; font-weight:800; white-space:nowrap;
   }
   .fav-btn:active{ transform:scale(.97); }
+  .fav-empty{
+    grid-column:1 / -1; padding:9px 12px; border:1.5px dashed var(--line); border-radius:999px;
+    color:var(--sub); font-size:13px; font-weight:700; text-align:center;
+  }
 
   .map-box{ border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--map-bg); }
   /* 약도 SVG는 map-box의 바로 아래 자식만 — 야외 지도(Leaflet) 안의 작은 SVG까지
@@ -344,7 +348,7 @@
   <section class="card">
     <div class="record-head">
       <h2>3초 주차 기록</h2>
-      <button type="button" class="all-view-btn" id="allViewBtn" aria-pressed="false">🗺 전체 보기</button>
+      <button type="button" class="all-view-btn on" id="allViewBtn" aria-pressed="true">평소 보기</button>
     </div>
 
     <div class="floors" role="group" aria-label="층수 선택">
@@ -353,15 +357,15 @@
       <button type="button" class="floor-btn" data-floor="OUT">야외<small>상가 앞</small></button>
     </div>
 
-    <div class="fav-row" aria-label="자주 대는 곳 바로가기">
-      <button type="button" class="fav-btn" data-fav="uz">⭐ UZ센터</button>
-      <button type="button" class="fav-btn" data-fav="101">⭐ 101동</button>
-      <button type="button" class="fav-btn" data-fav="102">⭐ 102동</button>
-      <button type="button" class="fav-btn" data-fav="107">⭐ 107동</button>
+    <div class="fav-row" id="favRow" aria-label="즐겨찾기 바로가기">
+      <button type="button" class="fav-btn" data-fav="UZ센터">⭐ UZ센터</button>
+      <button type="button" class="fav-btn" data-fav="101동">⭐ 101동</button>
+      <button type="button" class="fav-btn" data-fav="102동">⭐ 102동</button>
+      <button type="button" class="fav-btn" data-fav="107동">⭐ 107동</button>
     </div>
 
     <div class="map-box" id="mapBox"></div>
-    <p class="map-note" id="mapNote"><b>주차 칸이나 동 근처를 눌러</b> 위치를 찍어주세요.</p>
+    <p class="map-note" id="mapNote"><b>단지 전체</b>가 보여요. 단지 안쪽을 누르면 지하 <b>B1</b>로, 아래 <b>상가 앞</b>을 누르면 야외로 찍혀요. 동 옆 <b>☆</b>를 누르면 즐겨찾기에 넣고 뺄 수 있어요.</p>
 
     <details class="more" id="moreFields">
       <summary><span>기둥 · 사진 · 메모 더 남기기 <span style="font-weight:600">(선택)</span></span><span class="chev">▾</span></summary>
@@ -450,6 +454,7 @@
   "use strict";
   var LS_RECORDS = "naeca_eodi_records_v1";
   var LS_THEME = "naeca_eodi_theme_v1";
+  var LS_FAVS = "naeca_eodi_favs_v1";
 
   /* ---------- 약도 데이터 (101~107동·UZ센터·출입구 배치, viewBox 400x372 — 위쪽 62는 야외 주차장 구역) ---------- */
   var BUILDINGS = [
@@ -558,7 +563,7 @@
   /* ---------- 상태 ---------- */
   var selectedFloor = "B1";
   var lastIndoorFloor = "B1"; /* 야외에서 동 바로가기를 누르면 돌아갈 층 */
-  var viewMode = "normal";  /* normal(평소 약도·실제 지도) | all(전체 보기) */
+  var viewMode = "all";  /* 처음 화면은 전체 보기부터 — normal(평소 약도·실제 지도) | all(전체 보기) */
   /* 찍어둔 지하 핀 하나를 두 지도에서 같이 씀 — nx,ny는 평소 약도, ax,ay는 전체 보기 좌표.
      평소 약도에 없는 동(108~115동 등)은 nx,ny가 비어 있고 전체 보기에서만 보임 */
   var draft = null;         /* {dong,label,nx,ny,ax,ay,source} */
@@ -711,6 +716,15 @@
   }
 
   /* ---------- 전체 보기 약도 SVG (v1 개요도 스타일, 파란 직사각형 테두리) ---------- */
+  function starPoints(cx, cy, rOut, rIn){
+    var pts = [];
+    for (var i = 0; i < 10; i++){
+      var r = i % 2 === 0 ? rOut : rIn;
+      var a = -Math.PI / 2 + i * Math.PI / 5;
+      pts.push((cx + r * Math.cos(a)).toFixed(1) + "," + (cy + r * Math.sin(a)).toFixed(1));
+    }
+    return pts.join(" ");
+  }
   var allMapCount = 0;
   function allMapSvg(pin, interactive, mode){
     allMapCount++;
@@ -764,6 +778,22 @@
            '" font-weight="900" fill="' + ink + '" text-anchor="middle" dominant-baseline="central">' + b.id + '</text>';
       s += '</g>';
     });
+    /* 동 옆 즐겨찾기 별 — 누르면 즐겨찾기에 넣고 뺌 (기록 약도에서만, 요약 약도에는 없음) */
+    if (interactive){
+      ALL_BUILDINGS.forEach(function(b){
+        var fav = isFav(b.id);
+        var cx = b.x + b.w - 2, cy = b.y + 2;
+        s += '<g data-fav-star="' + b.id + '" style="cursor:pointer" role="button" aria-label="' +
+             b.id + (fav ? ' 즐겨찾기에서 빼기' : ' 즐겨찾기에 넣기') + '">';
+        s += '<circle cx="' + cx + '" cy="' + cy + '" r="17" fill="transparent"/>';
+        s += '<circle cx="' + cx + '" cy="' + cy + '" r="12" fill="#ffffff" stroke="' +
+             (fav ? '#f59e0b' : '#94a9bd') + '" stroke-width="1.8"/>';
+        s += '<polygon points="' + starPoints(cx, cy, 7.6, 3.3) + '" fill="' +
+             (fav ? '#fbbf24' : '#dbe5ef') + '" stroke="' + (fav ? '#b45309' : '#64748b') +
+             '" stroke-width="1.3" stroke-linejoin="round"/>';
+        s += '</g>';
+      });
+    }
     /* 정문 (단지 아래쪽 가운데) */
     s += '<rect x="163" y="338" width="74" height="19" rx="9.5" fill="var(--ink)"/>';
     s += '<text x="200" y="348" font-size="11" font-weight="900" fill="var(--bg)" text-anchor="middle" dominant-baseline="central">▲ 정문</text>';
@@ -835,10 +865,13 @@
           "</b>에 찍었어요. 층을 바꾸려면 위 <b>B1·B2·야외</b> 버튼을 눌러주세요(평소 지도로 돌아가요).";
       } else {
         note.innerHTML = "<b>단지 전체</b>가 보여요. 단지 안쪽을 누르면 지하 <b>" + lastIndoorFloor +
-          "</b>로, 아래 <b>상가 앞</b>을 누르면 야외로 찍혀요.";
+          "</b>로, 아래 <b>상가 앞</b>을 누르면 야외로 찍혀요. 동 옆 <b>☆</b>를 누르면 즐겨찾기에 넣고 뺄 수 있어요.";
       }
       var allSvg = $("allMapSvg");
       allSvg.addEventListener("click", function(ev){
+        /* 동 옆 별을 누르면 핀을 찍지 않고 즐겨찾기만 넣고 뺌 */
+        var star = ev.target.closest ? ev.target.closest("[data-fav-star]") : null;
+        if (star){ toggleFav(star.getAttribute("data-fav-star")); return; }
         var rect = allSvg.getBoundingClientRect();
         var x = (ev.clientX - rect.left) / rect.width * 400;
         var y = 28 + (ev.clientY - rect.top) / rect.height * 424;
@@ -1085,47 +1118,83 @@
     btn.addEventListener("click", function(){ setFloor(btn.getAttribute("data-floor")); });
   });
 
-  var FAVS = {
-    "uz":  { x:318, y:190, dong:"UZ센터", label:"UZ센터 바로 앞" },
-    "101": { x:84,  y:256, dong:"101동", label:"101동 앞 주차열" },
-    "102": { x:57,  y:186, dong:"102동", label:"102동 위 주차열" },
-    "107": { x:196, y:256, dong:"107동", label:"107동 앞 주차열" }
-  };
-  var ALL_FAVS = {
-    "uz":  { x:200, y:244, dong:"UZ센터", label:"UZ센터 바로 앞" },
-    "101": { x:118, y:352, dong:"101동", label:"101동 앞 주차열" },
-    "102": { x:68,  y:312, dong:"102동", label:"102동 앞 주차열" },
-    "107": { x:150, y:314, dong:"107동", label:"107동 앞 주차열" }
-  };
-  document.querySelectorAll(".fav-btn").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      var key = btn.getAttribute("data-fav");
-      if (viewMode === "all"){
-        var afav = ALL_FAVS[key];
-        if (!afav) return;
-        selectedFloor = lastIndoorFloor;
-        syncFloorBtns();
-        var na = normalAnchor(afav.dong);
-        draft = { dong:afav.dong, label:afav.label, nx:na ? na.x : null, ny:na ? na.y : null,
-                  ax:afav.x, ay:afav.y, source:"all" };
-        $("dongInput").value = afav.dong === "UZ센터" ? "UZ센터" : afav.dong + " 엘리베이터";
-        renderMap();
-        toast("⭐ " + selectedFloor + " · " + afav.label + "으로 찍었어요. 아래 버튼으로 저장하세요.");
-        return;
-      }
-      var fav = FAVS[key];
-      if (!fav) return;
-      /* 바로가기는 층을 바꾸지 않음 — B2에서 누르면 B2 그대로.
-         야외에서 누른 경우에만 마지막으로 보던 지하 층 약도로 돌아감 */
-      if (selectedFloor === "OUT") setFloor(lastIndoorFloor);
-      var aa = allAnchor(fav.dong);
-      draft = { dong:fav.dong, label:fav.label, nx:fav.x, ny:fav.y,
-                ax:aa.x, ay:aa.y, source:"normal" };
-      $("dongInput").value = fav.dong === "UZ센터" ? "UZ센터" : fav.dong + " 엘리베이터";
+  /* ---------- 즐겨찾기 — 전체 보기 동 옆 별로 넣고 빼기, 이 폰에 저장 ---------- */
+  var DEFAULT_FAVS = ["UZ센터", "101동", "102동", "107동"];
+  var favorites = loadFavs();
+  function loadFavs(){
+    try {
+      var raw = localStorage.getItem(LS_FAVS);
+      if (raw == null) return DEFAULT_FAVS.slice();
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return DEFAULT_FAVS.slice();
+      var valid = {}, seen = {}, out = [];
+      ALL_BUILDINGS.forEach(function(b){ valid[b.id] = true; });
+      arr.forEach(function(d){
+        if (valid[d] && !seen[d]){ seen[d] = true; out.push(d); }
+      });
+      return out;
+    } catch(e){ return DEFAULT_FAVS.slice(); }
+  }
+  function isFav(dong){ return favorites.indexOf(dong) !== -1; }
+  function toggleFav(dong){
+    if (isFav(dong)){
+      favorites = favorites.filter(function(d){ return d !== dong; });
+      toast("☆ " + dong + " 즐겨찾기에서 뺐어요.");
+    } else {
+      favorites.push(dong);
+      toast("⭐ " + dong + " 즐겨찾기에 넣었어요. 위쪽 즐겨찾기 줄에 생겼어요.");
+    }
+    try { localStorage.setItem(LS_FAVS, JSON.stringify(favorites)); } catch(e){}
+    renderFavRow();
+    renderMap();
+  }
+  function renderFavRow(){
+    var row = $("favRow");
+    if (!favorites.length){
+      row.innerHTML = '<div class="fav-empty">전체 보기에서 동 옆 ☆를 눌러 즐겨찾기를 넣어보세요.</div>';
+      return;
+    }
+    row.innerHTML = favorites.map(function(dong){
+      return '<button type="button" class="fav-btn" data-fav="' + esc(dong) + '">⭐ ' + esc(dong) + '</button>';
+    }).join("");
+  }
+  function favLabel(dong){
+    return dong === "UZ센터" ? "UZ센터 바로 앞" : dong + " 앞 주차열";
+  }
+  $("favRow").addEventListener("click", function(ev){
+    var btn = ev.target.closest ? ev.target.closest(".fav-btn") : null;
+    if (!btn) return;
+    var dong = btn.getAttribute("data-fav");
+    if (viewMode === "all"){
+      selectedFloor = lastIndoorFloor;
+      syncFloorBtns();
+      var na = normalAnchor(dong);
+      var aa = allAnchor(dong);
+      draft = { dong:dong, label:favLabel(dong), nx:na ? na.x : null, ny:na ? na.y : null,
+                ax:aa.x, ay:aa.y, source:"all" };
+      $("dongInput").value = dong === "UZ센터" ? "UZ센터" : dong + " 엘리베이터";
       renderMap();
-      toast("⭐ " + selectedFloor + " · " + fav.label + "으로 찍었어요. 아래 버튼으로 저장하세요.");
-    });
+      toast("⭐ " + selectedFloor + " · " + favLabel(dong) + "으로 찍었어요. 아래 버튼으로 저장하세요.");
+      return;
+    }
+    /* 바로가기는 층을 바꾸지 않음 — B2에서 누르면 B2 그대로.
+       야외에서 누른 경우에만 마지막으로 보던 지하 층 약도로 돌아감 */
+    if (selectedFloor === "OUT") setFloor(lastIndoorFloor);
+    var na2 = normalAnchor(dong);
+    var aa2 = allAnchor(dong);
+    var label = favLabel(dong);
+    if (na2){
+      for (var i = 0; i < BAYS.length; i++){
+        if (BAYS[i].dong === dong){ label = BAYS[i].label; break; }
+      }
+    }
+    draft = { dong:dong, label:label, nx:na2 ? na2.x : null, ny:na2 ? na2.y : null,
+              ax:aa2.x, ay:aa2.y, source: na2 ? "normal" : "all" };
+    $("dongInput").value = dong === "UZ센터" ? "UZ센터" : dong + " 엘리베이터";
+    renderMap();
+    toast("⭐ " + selectedFloor + " · " + label + "으로 찍었어요. 아래 버튼으로 저장하세요.");
   });
+  renderFavRow();
 
   /* ---------- 좌표 / 사진 ---------- */
   function requestLocation(onOk, onFail){
@@ -1563,6 +1632,7 @@
 
   /* ---------- 시작 ---------- */
   renderShared();
+  syncAllViewBtn();
   renderMap();
   renderAll();
   setInterval(renderSummary, 60000);
