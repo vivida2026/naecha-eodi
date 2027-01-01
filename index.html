@@ -392,7 +392,7 @@
   <section class="card">
     <div class="record-head">
       <h2>3초 주차 기록</h2>
-      <button type="button" class="all-view-btn on" id="allViewBtn" aria-pressed="true">평소 보기</button>
+      <button type="button" class="all-view-btn on" id="allViewBtn" aria-pressed="true">즐겨찾기</button>
     </div>
 
     <div class="floors" role="group" aria-label="층수 선택">
@@ -1139,7 +1139,7 @@
     var on = viewMode === "all";
     btn.classList.toggle("on", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
-    btn.textContent = on ? "평소 보기" : "🗺 전체 보기";
+    btn.textContent = on ? "즐겨찾기" : "🗺 전체 보기";
   }
   function setFloor(f){
     /* 전체 보기에서 층 버튼을 누르면 평소 지도로 돌아감 (찍어둔 핀은 그대로 유지) */
