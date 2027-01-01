@@ -21,10 +21,10 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root{
     --bg:#e9eff4; --card:#ffffff; --ink:#101c2a; --sub:#5d7186; --line:#e1e9f0;
-    /* B1·B2 같은 주황 계열 — B2가 원래 색(채도 약 85%), B1은 채도만 약 68%로 낮춤 */
-    --field:#f1f5f8; --primary:#155eef; --b1:#cb7127; --b2:#e06f12; --out:#178a5c;
-    /* P 아이콘·하단 주차 버튼 색 — 고른 층(B1/B2/야외) 색을 따라감 */
-    --accent:var(--b1);
+    /* B1·B2 칸은 회색 — B2가 조금 더 진해서 층을 구분할 수 있게 */
+    --field:#f1f5f8; --primary:#155eef; --b1:#66707c; --b2:#4b5563; --out:#178a5c;
+    /* P 아이콘·하단 주차 버튼은 파란색으로 고정 */
+    --accent:var(--primary);
     --map-bg:#e7edf3; --map-road:#ffffff; --map-bldg:#c9d6e4; --map-bldg-ink:#33506e;
     --map-bay:#bcd3ee; --map-uz:#f3d9ae; --map-uz-ink:#7a5210;
     --map-out:#d8efe1; --map-out-ink:#0d6844;
@@ -32,7 +32,7 @@
   }
   [data-theme="dark"]{
     --bg:#0d131b; --card:#18212d; --ink:#eef3f8; --sub:#9db0c3; --line:#2a3746;
-    --field:#101923; --primary:#3b82f6; --b1:#db8b43; --b2:#f08a2e; --out:#25b57f;
+    --field:#101923; --primary:#3b82f6; --b1:#6b7682; --b2:#525d69; --out:#25b57f;
     --map-bg:#141e29; --map-road:#22303f; --map-bldg:#2c4157; --map-bldg-ink:#c4d7ea;
     --map-bay:#2c4a72; --map-uz:#57431f; --map-uz-ink:#f0d9a8;
     --map-out:#17382a; --map-out-ink:#8fe3ba;
@@ -1131,9 +1131,8 @@
     document.querySelectorAll(".floor-btn").forEach(function(btn){
       btn.classList.toggle("on", btn.getAttribute("data-floor") === selectedFloor);
     });
-    /* P 아이콘과 하단 '여기에 주차했어요' 버튼을 고른 층 색으로 맞춤 */
-    document.documentElement.style.setProperty("--accent",
-      selectedFloor === "OUT" ? "var(--out)" : selectedFloor === "B2" ? "var(--b2)" : "var(--b1)");
+    /* P 아이콘과 하단 '여기에 주차했어요' 버튼은 층과 상관없이 파란색 */
+    document.documentElement.style.setProperty("--accent", "var(--primary)");
   }
   function syncAllViewBtn(){
     var btn = $("allViewBtn");
