@@ -90,6 +90,43 @@
     font-size:14.5px; font-weight:900;
   }
   .loc-share-btn:active{ transform:scale(.99); }
+  /* 마지막 주차 — 한 줄 요약, 자세한 내용은 펼쳐서 보기 */
+  #summaryCard{ padding:9px 11px; border-radius:18px; margin-bottom:8px; }
+  .summary-row{ display:flex; align-items:center; gap:7px; min-height:44px; }
+  .summary-badge{
+    flex:0 0 auto; min-width:48px; padding:5px 6px 6px; border-radius:12px;
+    color:#fff; text-align:center; line-height:1.05;
+  }
+  .summary-badge small{ display:block; font-size:9.5px; font-weight:800; opacity:.88; letter-spacing:.02em; }
+  .summary-badge b{ display:block; font-size:16.5px; font-weight:900; margin-top:1px; }
+  .summary-badge.empty-badge{ background:var(--field); color:var(--sub); }
+  .summary-line{
+    flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    font-size:15px; font-weight:900; letter-spacing:-.01em;
+  }
+  .summary-line .ago{ font-size:13px; font-weight:700; color:var(--sub); }
+  .summary-share-btn{
+    flex:0 0 auto; min-height:36px; padding:0 10px;
+    border:1.5px solid var(--b1); border-radius:999px; background:var(--card); color:var(--b1);
+    font-size:12.5px; font-weight:900; white-space:nowrap;
+  }
+  .summary-share-btn:active{ transform:scale(.97); }
+  .summary-toggle-btn{
+    flex:0 0 auto; width:34px; height:36px;
+    border:1px solid var(--line); border-radius:999px; background:var(--field); color:var(--sub);
+    font-size:14px; font-weight:900; line-height:1;
+  }
+  .summary-toggle-btn .chev{ display:inline-block; transition:transform .2s; }
+  .summary-toggle-btn[aria-expanded="true"] .chev{ transform:rotate(180deg); }
+  .summary-panel{ margin-top:9px; padding-top:9px; border-top:1px solid var(--line); }
+  .summary-panel[hidden]{ display:none; }
+  .summary-panel .when-full{ font-size:13.5px; color:var(--sub); line-height:1.5; }
+  .summary-panel .when-full b{ color:var(--ink); }
+  .summary-empty-line{
+    flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    font-size:14.5px; font-weight:800;
+  }
+  @media (prefers-reduced-motion: reduce){ .summary-toggle-btn .chev{ transition:none; } }
   .shared-close{
     float:right; min-height:32px; padding:0 11px; border:1px solid var(--line); border-radius:999px;
     background:var(--card); color:var(--sub); font-size:12.5px; font-weight:800;
@@ -343,7 +380,7 @@
   <!-- 공유받은 주차 위치 (링크를 열었을 때만, 내 기록과 따로 표시) -->
   <section class="card summary" id="sharedCard" hidden></section>
 
-  <section class="card summary" id="summaryCard" aria-live="polite"></section>
+  <section class="card summary" id="summaryCard" aria-live="polite" aria-label="마지막 주차"></section>
 
   <!-- 3초 기록 -->
   <section class="card">
@@ -1271,27 +1308,38 @@
     return rows;
   }
 
+  /* 마지막 주차 카드는 한 줄로 접어두고, 펼친 상태는 1분마다 다시 그릴 때도 유지 */
+  var summaryOpen = false;
+  var summaryMapOpen = false;
   function renderSummary(){
     var box = $("summaryCard");
     if (!records.length){
+      summaryOpen = false;
+      summaryMapOpen = false;
       box.innerHTML =
-        '<div class="label">마지막 주차</div>' +
-        '<div class="empty"><div><div class="big">아직 주차 기록이 없어요</div>' +
-        '<p>아래에서 찍고 저장하면 여기에 보여요.</p></div></div>';
+        '<div class="summary-row">' +
+        '<div class="summary-badge empty-badge"><small>마지막</small><b>주차</b></div>' +
+        '<div class="summary-empty-line">아직 주차 기록이 없어요</div></div>';
       return;
     }
     var r = records[0];
     var f = FLOORS[r.floor] || FLOORS.B1;
-    var html = '<div class="label">마지막 주차</div>';
-    html += '<div class="summary-main">' +
-      '<div class="floor-badge floor-' + r.floor + '">' + f.name + '<small>' + f.sub + '</small></div>' +
-      '<div><div class="summary-where">' + esc(placeText(r)) + '</div>' +
-      '<div class="summary-when"><b>' + elapsedText(r.ts) + '</b> · ' + dateText(r.ts) + '에 세웠어요</div></div></div>';
+    var html = '<div class="summary-row">' +
+      '<div class="summary-badge floor-' + r.floor + '"><small>마지막</small><b>' + f.name + '</b></div>' +
+      '<div class="summary-line" title="마지막 주차 · ' + esc(placeText(r)) + ' · ' + elapsedText(r.ts) + '">' +
+        esc(placeText(r)) + ' <span class="ago">· ' + elapsedText(r.ts) + '</span></div>' +
+      '<button type="button" class="summary-share-btn" id="locShareBtn" aria-label="위치 공유하기">📍 공유</button>' +
+      '<button type="button" class="summary-toggle-btn" id="summaryToggleBtn" aria-expanded="' + summaryOpen +
+        '" aria-controls="summaryPanel" aria-label="마지막 주차 자세히 ' + (summaryOpen ? '접기' : '보기') +
+        '"><span class="chev">▾</span></button>' +
+      '</div>';
+    html += '<div class="summary-panel" id="summaryPanel"' + (summaryOpen ? '' : ' hidden') + '>';
+    html += '<div class="when-full"><b>' + f.name + ' · ' + f.sub + '</b> · ' + dateText(r.ts) + '에 세웠어요</div>';
     var extra = extraRows(r);
     if (extra) html += '<div class="summary-extra">' + extra + '</div>';
-    html += '<button type="button" class="loc-share-btn" id="locShareBtn">📍 위치 공유하기</button>';
     if (r.photo) html += '<img class="summary-photo" src="' + r.photo + '" alt="저장된 기둥 사진" />';
-    if (r.pin && r.floor !== "OUT") html += '<details class="map-toggle"><summary>🗺 약도에서 위치 보기 ▾</summary>' +
+    if (r.pin && r.floor !== "OUT") html += '<details class="map-toggle"' + (summaryMapOpen ? ' open' : '') +
+      '><summary>🗺 약도에서 위치 보기 ▾</summary>' +
       '<div class="map-box summary-map">' +
       (r.pinView === "all" ? allMapSvg(r.pin, false, r.floor) : mapSvg(r.pin, false, r.floor)) +
       '</div></details>';
@@ -1301,7 +1349,8 @@
         html += '<div class="map-box summary-map"><iframe class="summary-outdoor-map" loading="lazy" ' +
           'title="저장된 야외 주차 위치 지도" src="' + outdoorEmbed(oc) + '"></iframe></div>';
         if (r.pinView === "all" && r.pin){
-          html += '<details class="map-toggle"><summary>🗺 전체 보기에서 위치 보기 ▾</summary>' +
+          html += '<details class="map-toggle"' + (summaryMapOpen ? ' open' : '') +
+            '><summary>🗺 전체 보기에서 위치 보기 ▾</summary>' +
             '<div class="map-box summary-map">' + allMapSvg(r.pin, false, "OUT") + '</div></details>';
         }
       } else {
@@ -1309,9 +1358,20 @@
           '핀 위치 없이 야외로만 저장된 기록이에요. 단지 앞 상가 쪽을 둘러봐 주세요.</div></div>';
       }
     }
+    html += '</div>';
     box.innerHTML = html;
     var lsb = $("locShareBtn");
     if (lsb) lsb.addEventListener("click", function(){ shareLocation(r); });
+    var toggleBtn = $("summaryToggleBtn");
+    if (toggleBtn) toggleBtn.addEventListener("click", function(){
+      summaryOpen = !summaryOpen;
+      $("summaryPanel").hidden = !summaryOpen;
+      toggleBtn.setAttribute("aria-expanded", String(summaryOpen));
+      toggleBtn.setAttribute("aria-label", "마지막 주차 자세히 " + (summaryOpen ? "접기" : "보기"));
+    });
+    box.querySelectorAll(".map-toggle").forEach(function(d){
+      d.addEventListener("toggle", function(){ summaryMapOpen = d.open; });
+    });
   }
 
   function renderHistory(){
@@ -1418,6 +1478,8 @@
     $("photoPreview").classList.remove("show");
     $("photoPreview").removeAttribute("src");
     $("photoInput").value = "";
+    summaryOpen = false;
+    summaryMapOpen = false;
     renderMap();
     renderAll();
     window.scrollTo({ top:0, behavior:"smooth" });
