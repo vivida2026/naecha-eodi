@@ -63,7 +63,7 @@
   }
   .top-actions{ flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
   .top-btn-row{ display:flex; gap:8px; }
-  .byline{ font-size:11px; font-weight:600; color:var(--sub); opacity:.75; line-height:1.2; padding-right:4px; }
+  .byline{ font-size:11px; font-weight:600; color:var(--sub); opacity:.75; line-height:1.2; text-align:center; padding:10px 0 6px; }
   .theme-btn{
     flex:0 0 auto; min-height:29px; padding:0 9px;
     border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--ink);
@@ -364,7 +364,6 @@
       <div class="place">경주센트럴</div>
     </div>
     <div class="top-actions">
-      <div class="byline">by 정원</div>
       <div class="top-btn-row">
         <button class="theme-btn" id="shareBtn" type="button" aria-label="앱 공유하기">↗ 공유하기</button>
         <button class="theme-btn qr-top-btn" id="qrBtn" type="button" aria-label="QR 코드 크게 보기">QR</button>
@@ -450,6 +449,8 @@
       </ul>
     </details>
   </section>
+
+  <div class="byline">by 정원</div>
 </div>
 
 <!-- QR 크게 보기 -->
