@@ -54,8 +54,12 @@
     transition:background .25s;
   }
   .top-title{ flex:1; min-width:0; }
-  .top-title .name{ font-size:20px; font-weight:900; letter-spacing:-.02em; line-height:1.15; }
-  .top-title .place{ font-size:12.5px; font-weight:700; color:var(--sub); margin-top:1px; }
+  .top-title .name{ font-size:20px; font-weight:900; letter-spacing:-.02em; line-height:1.15; white-space:nowrap; }
+  .top-title .place{ font-size:12.5px; font-weight:700; color:var(--sub); margin-top:1px; white-space:nowrap; }
+  @media (max-width:420px){
+    .theme-btn{ padding:0 9px; font-size:12.5px; }
+    .qr-top-btn{ padding:0 8px; }
+  }
   .top-actions{ flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
   .top-btn-row{ display:flex; gap:6px; }
   .byline{ font-size:11px; font-weight:600; color:var(--sub); opacity:.75; line-height:1.2; padding-right:4px; }
@@ -303,23 +307,11 @@
   .guide ul{ margin:6px 0 2px; padding-left:18px; color:var(--sub); display:grid; gap:8px; }
   .guide b{ color:var(--ink); }
 
-  /* QR 코드 — 찍으면 앱 주소가 바로 열림. 야간 모드에서도 흰 바탕 유지 */
-  .qr-body{ text-align:center; padding-top:4px; }
-  .qr-frame{
-    display:inline-block; margin-top:10px; padding:14px; border:1px solid var(--line);
-    border-radius:20px; background:#fff; cursor:pointer;
-  }
-  .qr-frame svg{ display:block; width:200px; height:200px; max-width:64vw; }
-  .qr-caption{ margin:12px 4px 0; font-size:14.5px; line-height:1.55; }
-  .qr-caption b{ font-weight:900; }
-  .qr-url{ margin:5px 4px 0; font-size:12.5px; color:var(--sub); word-break:break-all; }
-  .qr-actions{ display:flex; gap:8px; margin-top:13px; }
-  .qr-actions button{
-    flex:1; min-height:44px; padding:8px 10px; border-radius:13px;
-    font-size:14.5px; font-weight:900;
-  }
-  .qr-big-btn{ border:none; background:var(--primary); color:#fff; }
-  .qr-save-btn{ border:1.5px solid var(--primary); background:var(--card); color:var(--primary); }
+  /* QR 코드 — 공유 버튼 옆 작은 버튼으로 열고, 크게 보기에서 저장. 야간 모드에서도 흰 바탕 유지 */
+  .qr-top-btn{ padding:0 10px; font-weight:900; letter-spacing:.02em; }
+  .qr-actions{ display:flex; gap:8px; margin-top:16px; }
+  .qr-actions button{ flex:1; min-height:48px; padding:8px 10px; border-radius:14px; font-size:15px; font-weight:900; }
+  .qr-save-btn{ border:1.5px solid #155eef; background:#fff; color:#155eef; }
   .qr-overlay{
     position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center;
     padding:20px; background:rgba(10,18,28,.72);
@@ -335,10 +327,7 @@
   .qr-sheet .qr-big{ margin-top:14px; }
   .qr-sheet .qr-big svg{ display:block; width:min(78vw,340px); height:auto; margin:0 auto; }
   .qr-sheet p{ margin:13px 2px 0; font-size:14.5px; line-height:1.55; color:#33506e; }
-  .qr-close-btn{
-    margin-top:16px; width:100%; min-height:48px; border:none; border-radius:14px;
-    background:#155eef; color:#fff; font-size:15.5px; font-weight:900;
-  }
+  .qr-close-btn{ border:none; background:#155eef; color:#fff; }
 
   /* 하단 저장 바 */
   .save-bar{
@@ -377,6 +366,7 @@
       <div class="byline">by 정원</div>
       <div class="top-btn-row">
         <button class="theme-btn" id="shareBtn" type="button" aria-label="앱 공유하기">↗ 공유하기</button>
+        <button class="theme-btn qr-top-btn" id="qrBtn" type="button" aria-label="QR 코드 크게 보기">QR</button>
         <button class="theme-btn" id="themeBtn" type="button" aria-label="야간 모드 켜기/끄기">🌙 야간</button>
       </div>
     </div>
@@ -448,21 +438,6 @@
     <div id="historyList"></div>
   </section>
 
-  <!-- QR 코드 -->
-  <section class="card">
-    <h2>QR 코드로 바로 열기</h2>
-    <div class="qr-body">
-      <div class="qr-frame" id="qrFrame" role="button" tabindex="0" aria-label="QR 코드 크게 보기">
-        <svg id="qrSvg" viewBox="0 0 33 33" width="200" height="200" role="img" aria-label="내차 어디? 경주센트럴 앱 QR 코드" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect width="33" height="33" fill="#ffffff"/><path d="M2 2h7v1h-7zM11 2h2v1h-2zM16 2h2v1h-2zM19 2h3v1h-3zM24 2h7v1h-7zM2 3h1v1h-1zM8 3h1v1h-1zM10 3h2v1h-2zM14 3h6v1h-6zM21 3h1v1h-1zM24 3h1v1h-1zM30 3h1v1h-1zM2 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM12 4h2v1h-2zM20 4h1v1h-1zM24 4h1v1h-1zM26 4h3v1h-3zM30 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM8 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM20 5h3v1h-3zM24 5h1v1h-1zM26 5h3v1h-3zM30 5h1v1h-1zM2 6h1v1h-1zM4 6h3v1h-3zM8 6h1v1h-1zM10 6h2v1h-2zM13 6h6v1h-6zM21 6h1v1h-1zM24 6h1v1h-1zM26 6h3v1h-3zM30 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM16 7h7v1h-7zM24 7h1v1h-1zM30 7h1v1h-1zM2 8h7v1h-7zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h7v1h-7zM12 9h1v1h-1zM14 9h4v1h-4zM19 9h3v1h-3zM2 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM11 10h1v1h-1zM14 10h2v1h-2zM18 10h2v1h-2zM21 10h2v1h-2zM26 10h1v1h-1zM29 10h1v1h-1zM2 11h3v1h-3zM7 11h1v1h-1zM9 11h2v1h-2zM14 11h2v1h-2zM18 11h2v1h-2zM22 11h3v1h-3zM27 11h1v1h-1zM30 11h1v1h-1zM2 12h2v1h-2zM6 12h1v1h-1zM8 12h2v1h-2zM11 12h1v1h-1zM13 12h2v1h-2zM18 12h3v1h-3zM23 12h4v1h-4zM28 12h3v1h-3zM2 13h1v1h-1zM7 13h1v1h-1zM9 13h2v1h-2zM14 13h2v1h-2zM17 13h1v1h-1zM19 13h1v1h-1zM22 13h2v1h-2zM25 13h2v1h-2zM29 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM17 14h4v1h-4zM22 14h3v1h-3zM27 14h1v1h-1zM29 14h2v1h-2zM2 15h1v1h-1zM4 15h3v1h-3zM9 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM18 15h1v1h-1zM22 15h3v1h-3zM27 15h1v1h-1zM30 15h1v1h-1zM2 16h3v1h-3zM6 16h4v1h-4zM11 16h3v1h-3zM16 16h1v1h-1zM19 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM29 16h2v1h-2zM4 17h1v1h-1zM6 17h2v1h-2zM10 17h2v1h-2zM14 17h3v1h-3zM19 17h1v1h-1zM22 17h1v1h-1zM27 17h1v1h-1zM29 17h1v1h-1zM2 18h2v1h-2zM5 18h2v1h-2zM8 18h3v1h-3zM15 18h2v1h-2zM18 18h2v1h-2zM21 18h2v1h-2zM24 18h2v1h-2zM27 18h1v1h-1zM29 18h2v1h-2zM4 19h1v1h-1zM6 19h1v1h-1zM11 19h2v1h-2zM14 19h1v1h-1zM18 19h1v1h-1zM24 19h1v1h-1zM27 19h2v1h-2zM30 19h1v1h-1zM2 20h1v1h-1zM7 20h5v1h-5zM13 20h1v1h-1zM15 20h1v1h-1zM20 20h1v1h-1zM22 20h1v1h-1zM24 20h3v1h-3zM29 20h2v1h-2zM3 21h4v1h-4zM10 21h4v1h-4zM15 21h6v1h-6zM22 21h6v1h-6zM29 21h1v1h-1zM2 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM11 22h4v1h-4zM16 22h1v1h-1zM18 22h2v1h-2zM22 22h5v1h-5zM10 23h2v1h-2zM13 23h3v1h-3zM18 23h1v1h-1zM22 23h1v1h-1zM26 23h1v1h-1zM28 23h3v1h-3zM2 24h7v1h-7zM11 24h3v1h-3zM16 24h1v1h-1zM19 24h1v1h-1zM21 24h2v1h-2zM24 24h1v1h-1zM26 24h2v1h-2zM29 24h2v1h-2zM2 25h1v1h-1zM8 25h1v1h-1zM12 25h4v1h-4zM17 25h1v1h-1zM19 25h4v1h-4zM26 25h2v1h-2zM2 26h1v1h-1zM4 26h3v1h-3zM8 26h1v1h-1zM10 26h4v1h-4zM16 26h1v1h-1zM18 26h3v1h-3zM22 26h5v1h-5zM2 27h1v1h-1zM4 27h3v1h-3zM8 27h1v1h-1zM11 27h4v1h-4zM18 27h1v1h-1zM21 27h3v1h-3zM25 27h2v1h-2zM28 27h3v1h-3zM2 28h1v1h-1zM4 28h3v1h-3zM8 28h1v1h-1zM10 28h2v1h-2zM14 28h2v1h-2zM18 28h2v1h-2zM22 28h2v1h-2zM25 28h3v1h-3zM30 28h1v1h-1zM2 29h1v1h-1zM8 29h1v1h-1zM12 29h3v1h-3zM16 29h1v1h-1zM18 29h3v1h-3zM22 29h2v1h-2zM25 29h2v1h-2zM29 29h1v1h-1zM2 30h7v1h-7zM10 30h2v1h-2zM13 30h2v1h-2zM16 30h4v1h-4zM22 30h1v1h-1zM24 30h4v1h-4zM29 30h2v1h-2z" fill="#101c2a"/></svg>
-      </div>
-      <p class="qr-caption">옆 사람 폰 <b>카메라로 찍으면</b><br />「내차 어디? · 경주센트럴」이 바로 열려요.</p>
-      <p class="qr-url">vivida2026.github.io/naecha-eodi</p>
-      <div class="qr-actions">
-        <button type="button" class="qr-big-btn" id="qrBigBtn">🔍 QR 크게 보기</button>
-        <button type="button" class="qr-save-btn" id="qrSaveBtn">⬇ QR 이미지 저장</button>
-      </div>
-    </div>
-  </section>
 
   <!-- 홈 화면 추가 안내 -->
   <section class="card guide">
@@ -481,9 +456,12 @@
   <div class="qr-sheet" role="dialog" aria-modal="true" aria-label="내차 어디? 경주센트럴 QR 코드 크게 보기">
     <div class="qr-sheet-place">경주센트럴</div>
     <div class="qr-sheet-name">내차 어디?</div>
-    <div class="qr-big" id="qrBig"></div>
+    <div class="qr-big" id="qrBig"><svg id="qrSvg" viewBox="0 0 33 33" role="img" aria-label="내차 어디? 경주센트럴 앱 QR 코드" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect width="33" height="33" fill="#ffffff"/><path d="M2 2h7v1h-7zM11 2h2v1h-2zM16 2h2v1h-2zM19 2h3v1h-3zM24 2h7v1h-7zM2 3h1v1h-1zM8 3h1v1h-1zM10 3h2v1h-2zM14 3h6v1h-6zM21 3h1v1h-1zM24 3h1v1h-1zM30 3h1v1h-1zM2 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM12 4h2v1h-2zM20 4h1v1h-1zM24 4h1v1h-1zM26 4h3v1h-3zM30 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM8 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM20 5h3v1h-3zM24 5h1v1h-1zM26 5h3v1h-3zM30 5h1v1h-1zM2 6h1v1h-1zM4 6h3v1h-3zM8 6h1v1h-1zM10 6h2v1h-2zM13 6h6v1h-6zM21 6h1v1h-1zM24 6h1v1h-1zM26 6h3v1h-3zM30 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM16 7h7v1h-7zM24 7h1v1h-1zM30 7h1v1h-1zM2 8h7v1h-7zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h7v1h-7zM12 9h1v1h-1zM14 9h4v1h-4zM19 9h3v1h-3zM2 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM11 10h1v1h-1zM14 10h2v1h-2zM18 10h2v1h-2zM21 10h2v1h-2zM26 10h1v1h-1zM29 10h1v1h-1zM2 11h3v1h-3zM7 11h1v1h-1zM9 11h2v1h-2zM14 11h2v1h-2zM18 11h2v1h-2zM22 11h3v1h-3zM27 11h1v1h-1zM30 11h1v1h-1zM2 12h2v1h-2zM6 12h1v1h-1zM8 12h2v1h-2zM11 12h1v1h-1zM13 12h2v1h-2zM18 12h3v1h-3zM23 12h4v1h-4zM28 12h3v1h-3zM2 13h1v1h-1zM7 13h1v1h-1zM9 13h2v1h-2zM14 13h2v1h-2zM17 13h1v1h-1zM19 13h1v1h-1zM22 13h2v1h-2zM25 13h2v1h-2zM29 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM17 14h4v1h-4zM22 14h3v1h-3zM27 14h1v1h-1zM29 14h2v1h-2zM2 15h1v1h-1zM4 15h3v1h-3zM9 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM18 15h1v1h-1zM22 15h3v1h-3zM27 15h1v1h-1zM30 15h1v1h-1zM2 16h3v1h-3zM6 16h4v1h-4zM11 16h3v1h-3zM16 16h1v1h-1zM19 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM29 16h2v1h-2zM4 17h1v1h-1zM6 17h2v1h-2zM10 17h2v1h-2zM14 17h3v1h-3zM19 17h1v1h-1zM22 17h1v1h-1zM27 17h1v1h-1zM29 17h1v1h-1zM2 18h2v1h-2zM5 18h2v1h-2zM8 18h3v1h-3zM15 18h2v1h-2zM18 18h2v1h-2zM21 18h2v1h-2zM24 18h2v1h-2zM27 18h1v1h-1zM29 18h2v1h-2zM4 19h1v1h-1zM6 19h1v1h-1zM11 19h2v1h-2zM14 19h1v1h-1zM18 19h1v1h-1zM24 19h1v1h-1zM27 19h2v1h-2zM30 19h1v1h-1zM2 20h1v1h-1zM7 20h5v1h-5zM13 20h1v1h-1zM15 20h1v1h-1zM20 20h1v1h-1zM22 20h1v1h-1zM24 20h3v1h-3zM29 20h2v1h-2zM3 21h4v1h-4zM10 21h4v1h-4zM15 21h6v1h-6zM22 21h6v1h-6zM29 21h1v1h-1zM2 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM11 22h4v1h-4zM16 22h1v1h-1zM18 22h2v1h-2zM22 22h5v1h-5zM10 23h2v1h-2zM13 23h3v1h-3zM18 23h1v1h-1zM22 23h1v1h-1zM26 23h1v1h-1zM28 23h3v1h-3zM2 24h7v1h-7zM11 24h3v1h-3zM16 24h1v1h-1zM19 24h1v1h-1zM21 24h2v1h-2zM24 24h1v1h-1zM26 24h2v1h-2zM29 24h2v1h-2zM2 25h1v1h-1zM8 25h1v1h-1zM12 25h4v1h-4zM17 25h1v1h-1zM19 25h4v1h-4zM26 25h2v1h-2zM2 26h1v1h-1zM4 26h3v1h-3zM8 26h1v1h-1zM10 26h4v1h-4zM16 26h1v1h-1zM18 26h3v1h-3zM22 26h5v1h-5zM2 27h1v1h-1zM4 27h3v1h-3zM8 27h1v1h-1zM11 27h4v1h-4zM18 27h1v1h-1zM21 27h3v1h-3zM25 27h2v1h-2zM28 27h3v1h-3zM2 28h1v1h-1zM4 28h3v1h-3zM8 28h1v1h-1zM10 28h2v1h-2zM14 28h2v1h-2zM18 28h2v1h-2zM22 28h2v1h-2zM25 28h3v1h-3zM30 28h1v1h-1zM2 29h1v1h-1zM8 29h1v1h-1zM12 29h3v1h-3zM16 29h1v1h-1zM18 29h3v1h-3zM22 29h2v1h-2zM25 29h2v1h-2zM29 29h1v1h-1zM2 30h7v1h-7zM10 30h2v1h-2zM13 30h2v1h-2zM16 30h4v1h-4zM22 30h1v1h-1zM24 30h4v1h-4zM29 30h2v1h-2z" fill="#101c2a"/></svg></div>
     <p>폰 카메라로 찍으면 바로 열려요.<br />vivida2026.github.io/naecha-eodi</p>
-    <button type="button" class="qr-close-btn" id="qrCloseBtn">닫기</button>
+    <div class="qr-actions">
+      <button type="button" class="qr-save-btn" id="qrSaveBtn">⬇ QR 이미지 저장</button>
+      <button type="button" class="qr-close-btn" id="qrCloseBtn">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -1631,23 +1609,11 @@
 
   /* ---------- QR 코드 크게 보기 · 이미지 저장 ---------- */
   function openQr(){
-    var big = $("qrBig");
-    if (!big.firstChild){
-      var clone = $("qrSvg").cloneNode(true);
-      clone.removeAttribute("id");
-      clone.removeAttribute("width");
-      clone.removeAttribute("height");
-      big.appendChild(clone);
-    }
     $("qrOverlay").hidden = false;
     $("qrCloseBtn").focus();
   }
-  function closeQr(){ $("qrOverlay").hidden = true; }
-  $("qrBigBtn").addEventListener("click", openQr);
-  $("qrFrame").addEventListener("click", openQr);
-  $("qrFrame").addEventListener("keydown", function(ev){
-    if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); openQr(); }
-  });
+  function closeQr(){ $("qrOverlay").hidden = true; $("qrBtn").focus(); }
+  $("qrBtn").addEventListener("click", openQr);
   $("qrCloseBtn").addEventListener("click", closeQr);
   $("qrOverlay").addEventListener("click", function(ev){
     if (ev.target === $("qrOverlay")) closeQr();
