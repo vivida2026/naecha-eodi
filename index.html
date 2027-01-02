@@ -48,6 +48,7 @@
   button{ font:inherit; cursor:pointer; }
   .wrap{ max-width:480px; margin:0 auto; padding:12px 12px 4px; }
   .topbar{ display:flex; align-items:center; gap:14px; padding:8px 2px 16px; }
+  #themeBtn{ transform:translateY(-3px); }
   .p-mark{
     flex:0 0 auto; width:42px; height:42px; border-radius:13px; background:var(--accent); color:#fff;
     display:flex; align-items:center; justify-content:center; font-size:21px; font-weight:900;
@@ -365,7 +366,7 @@
     </div>
     <div class="top-actions">
       <div class="top-btn-row">
-        <button class="theme-btn" id="shareBtn" type="button" aria-label="앱 공유하기">↗ 공유하기</button>
+        <button class="theme-btn" id="shareBtn" type="button" aria-label="앱 공유하기">↗ 앱 공유</button>
         <button class="theme-btn qr-top-btn" id="qrBtn" type="button" aria-label="QR 코드 크게 보기">QR</button>
         <button class="theme-btn" id="themeBtn" type="button" aria-label="야간 모드 켜기/끄기">🌙 야간</button>
       </div>
@@ -1317,7 +1318,7 @@
       '<div class="summary-badge floor-' + r.floor + '"><small>마지막</small><b>' + f.name + '</b></div>' +
       '<div class="summary-line" title="마지막 주차 · ' + esc(placeText(r)) + ' · ' + elapsedText(r.ts) + '">' +
         esc(placeText(r)) + ' <span class="ago">· ' + elapsedText(r.ts) + '</span></div>' +
-      '<button type="button" class="summary-share-btn" id="locShareBtn" aria-label="위치 공유하기">📍 공유</button>' +
+      '<button type="button" class="summary-share-btn" id="locShareBtn" aria-label="위치 공유하기">📍 위치 공유</button>' +
       '<button type="button" class="summary-toggle-btn" id="summaryToggleBtn" aria-expanded="' + summaryOpen +
         '" aria-controls="summaryPanel" aria-label="마지막 주차 자세히 ' + (summaryOpen ? '접기' : '보기') +
         '"><span class="chev">▾</span></button>' +
