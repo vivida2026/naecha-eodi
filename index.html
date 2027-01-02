@@ -72,10 +72,14 @@
   }
   .card{ background:var(--card); border:1px solid var(--line); border-radius:24px; box-shadow:var(--shadow); padding:14px; margin-bottom:10px; }
   .card h2{ margin:0; font-size:16.5px; font-weight:900; letter-spacing:-.01em; }
-  .record-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .record-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .record-actions{ display:flex; gap:6px; flex:0 0 auto; margin-left:auto; }
   .all-view-btn{
-    flex:0 0 auto; min-height:36px; padding:0 13px; border:1.5px solid var(--primary); border-radius:999px;
-    background:var(--card); color:var(--primary); font-size:13.5px; font-weight:900; white-space:nowrap;
+    flex:0 0 auto; min-height:36px; padding:0 10px; border:1.5px solid var(--primary); border-radius:999px;
+    background:var(--card); color:var(--primary); font-size:13px; font-weight:900; white-space:nowrap;
+  }
+  @media (max-width:420px){
+    .all-view-btn{ padding:0 8px; font-size:12.5px; }
   }
   .all-view-btn.on{ background:var(--primary); color:#fff; }
 
@@ -383,7 +387,10 @@
   <section class="card">
     <div class="record-head">
       <h2>3초 주차 기록</h2>
-      <button type="button" class="all-view-btn" id="allViewBtn" aria-pressed="false">★ 즐겨찾기</button>
+      <div class="record-actions">
+        <button type="button" class="all-view-btn" id="allViewBtn" aria-pressed="false">🗺 전체 보기</button>
+        <button type="button" class="all-view-btn" id="favEditBtn" aria-pressed="false">★ 즐겨찾기</button>
+      </div>
     </div>
 
     <div class="floors" role="group" aria-label="층수 선택">
@@ -1132,24 +1139,22 @@
     /* P 아이콘과 하단 '여기에 주차했어요' 버튼은 층과 상관없이 파란색 */
     document.documentElement.style.setProperty("--accent", "var(--primary)");
   }
-  function syncAllViewBtn(){
-    var btn = $("allViewBtn");
-    if (viewMode !== "all"){
-      btn.classList.remove("on");
-      btn.setAttribute("aria-pressed", "false");
-      btn.textContent = "🗺 전체 보기";
-      return;
-    }
-    /* 전체 보기에서는 즐겨찾기 별표 켜기/끄기 버튼 — 별표가 보일 때만 파랗게 채움 */
-    btn.classList.toggle("on", favEdit);
-    btn.setAttribute("aria-pressed", favEdit ? "true" : "false");
-    btn.textContent = favEdit ? "★ 별표 숨기기" : "★ 즐겨찾기";
+  /* '전체 보기'와 '즐겨찾기'는 따로 둘 다 항상 보임 — 전체 보기 중이면 그 버튼만,
+     별표가 보일 때면 즐겨찾기 버튼만 파랗게 채우고 이름이 '별표 숨기기'로 바뀜 */
+  function syncViewBtns(){
+    var allBtn = $("allViewBtn");
+    allBtn.classList.toggle("on", viewMode === "all");
+    allBtn.setAttribute("aria-pressed", viewMode === "all" ? "true" : "false");
+    var favBtn = $("favEditBtn");
+    favBtn.classList.toggle("on", favEdit);
+    favBtn.setAttribute("aria-pressed", favEdit ? "true" : "false");
+    favBtn.textContent = favEdit ? "★ 별표 숨기기" : "★ 즐겨찾기";
   }
   function setFloor(f){
     /* 전체 보기에서 층 버튼을 누르면 평소 지도로 돌아감 (찍어둔 핀은 그대로 유지) */
     viewMode = "normal";
     favEdit = false;
-    syncAllViewBtn();
+    syncViewBtns();
     var prev = selectedFloor;
     selectedFloor = f;
     if (f === "B1" || f === "B2") lastIndoorFloor = f;
@@ -1162,14 +1167,20 @@
     renderMap();
   }
   $("allViewBtn").addEventListener("click", function(){
-    if (viewMode !== "all"){
+    /* 전체 보기 켜기/끄기 — 끄면 평소 지도로 돌아가고 별표도 숨김 */
+    viewMode = viewMode === "all" ? "normal" : "all";
+    favEdit = false;
+    syncViewBtns();
+    renderMap();
+  });
+  $("favEditBtn").addEventListener("click", function(){
+    /* 즐겨찾기 별표는 전체 보기에서만 — 평소 지도에서 누르면 전체 보기로 가서 별표를 보여줌 */
+    favEdit = !favEdit;
+    if (favEdit){
       viewMode = "all";
-      favEdit = false;
-    } else {
-      favEdit = !favEdit;
-      if (favEdit) toast("동 옆 ☆를 눌러 즐겨찾기를 넣고 빼세요.");
+      toast("동 옆 ☆를 눌러 즐겨찾기를 넣고 빼세요.");
     }
-    syncAllViewBtn();
+    syncViewBtns();
     renderMap();
   });
   document.querySelectorAll(".floor-btn").forEach(function(btn){
@@ -1709,7 +1720,7 @@
   }
   renderShared();
   syncFloorBtns();
-  syncAllViewBtn();
+  syncViewBtns();
   renderMap();
   renderAll();
   setInterval(renderSummary, 60000);
